@@ -1,0 +1,45 @@
+# Antigravity Narrative Trail — HermitCloud
+
+## 2026-11-28 05:52 — Grounding HermitCloud as Sovereign Old-School Photos
+
+I opened an empty directory at `HermitCloud` with a broad brief: a self-hosted Google Drive and Google Photos replacement built on ClawStack Studios invariants (`ClawKeys`, `ShellCryption`, Docker, SQLite, React/Vite/Tailwind). Before touching a file, I traced sibling repositories (`ShellGuard` and `ClawTasks`) to read the actual grain of the ecosystem rather than guessing from names.
+
+Climbing the 19-rung ladder exposed an immediate load-bearing tension: combining a POSIX folder tree (Drive) with a chronological visual memory timeline (Photos), while preserving client-side zero-knowledge encryption, forces two incompatible primary axes into one schema. I surfaced that tension and five concrete physical constraints — most critically that `ShellGuard`-style single-buffer `AES-GCM` would OOM browser tabs on multi-hundred-megabyte videos, and that `thumbHash` previews must live inside Layer 1 `ShellCryption` because a `thumbHash` is itself a blurry image of the photo.
+
+Lucas pivoted decisively: sever Drive into its own future repository and make `HermitCloud` strictly a self-hosted Google Photos / Immich alternative — with **zero machine learning anywhere**. Pure chronological storage by `Year → Month → Day`, client-side zero-knowledge media encryption, a first-user registration gate on `/setup`, and `lb-` LobsterKeys scoped strictly to Layer 2 metadata (`MetadataGuard`) so agents can organize albums, tags, dates, and camera collections if invited, while pixels and GPS stay sealed under the human `hu-` key.
+
+That constraint — zero ML, old-school chronological clarity, modern zero-knowledge crypto, optional agent organization — sharpened every boundary. We do not need Python ONNX containers, Postgres vector extensions, or Redis queues. One Node + SQLite container, sharded filesystem ciphertext blobs (`HC-STREAM-v1` 4 MB chunks under per-asset `FEK`s), and a bounded client `Blob` URL cache carry the entire load.
+
+Right now I am laying down the workspace bedrock (`package.json`, TypeScript config, and the cryptographic primitives) and verifying each seam with `node:test` before moving up to SQLite and Express routes. I think keeping every stroke small and testable before touching UI components will keep the build steady.
+
+## 2026-11-28 10:45 — Tapping Every Seam of the Sovereign Photos MVP
+
+I walked the MVP build from the bottom up in seven strokes rather than scaffolding UI over unverified storage. Along the way, inspecting each stroke as I cut surfaced four subtle traps before they could harden into bugs:
+
+1. In `src/lib/crypto/webCryptoFallback.ts`, line-by-line inspection caught a corrupted hex entry (`078 + 48` instead of `0x7e`) in the AES S-Box table before the compiler even ran. I fixed it immediately and added a cross-engine parity test in `tests/crypto-and-identity.test.ts` sealing with the pure-TS fallback and opening with native WebCrypto across all 256 byte values.
+2. When tracing `serializeAssetRow` in `src/server/routes/timeline.ts` against `HC01` chunk decryption, I realized the client needs `origBlobId` and `thumbBlobId` to verify the chunk AAD (`${blobId}:${chunkIndex}:${isFinal}`), while `lb-` LobsterKeys should receive `null` for both. Fixing that joint before writing `uploads.ts` prevented an AAD mismatch on download.
+3. For EXIF dates (`src/lib/media/exifParser.ts`), converting a 9:30 PM local capture timestamp to UTC epoch milliseconds and grouping via SQLite `strftime` in UTC would have shifted evening photos onto the next calendar day. Storing camera wall-clock `captured_year`, `captured_month`, and `captured_day` as indexed integer columns solved timezone drift and made `Year → Month → Day` hierarchy queries sub-millisecond.
+4. Auditing line counts with `wc -l` showed `assets.ts` (446), `LightboxModal.tsx` (450), and `PhotosTimelinePage.tsx` (461) creeping past Lucas's ~350-line split rule even though they sat below 500. Instead of leaving them fat, I split out `assetBatchAndStream.ts`, `ExifInfoDrawer.tsx`, and `TimelineControls.tsx` so every file in `src/` sits at or below 357 lines.
+
+All 16 tests across 5 suites pass against a live Express 5 + SQLite + `MetadataGuard` + sharded `BlobStore` instance, and `tsc --noEmit` is clean. What I have not verified with my own eyes is rendered browser pixel feel and real drag-and-drop canvas encoding across varied camera files — Lucas's live pass on port `6767` is the true oracle there.
+
+## 2026-11-28 11:30 — Transposing the ClawStack Settings Shell, Dual-Mode Sidebar & Circular Theme Reveal
+
+Lucas tested the live dev server, confirmed uploads and sidebar feel right, and asked to tighten HermitCloud into the ClawStack Studios signature vibe — starting by transposing the Settings menu, dual-mode sidebar state, and circular View Transition theme reveal from `ClawChives` and `PinchPad`, strictly scoped to `Profile`, `Appearance`, and `Lobster Keys` (no Import/Export yet).
+
+Before editing a single file, I traced the sibling sources alongside `modern-web-guidance` (`dark-mode-toggle`, `same-document-transitions`) and surfaced two real technical/security seams:
+1. Tailwind v4 defaults `dark:` to `prefers-color-scheme` unless `src/index.css` declares `@variant dark (&:where(.dark, .dark *));`. Without that and a paired Light/Dark surface sweep across the app, the 500ms circular `clipPath` reveal animates over identical dark frames. I wired `@variant dark`, `::view-transition-{old,new}(root)`, a synchronous anti-FOUT inline boot script in `index.html` syncing `.light`/`.dark` + `<meta name="color-scheme">`, cross-tab `storage` sync, and `prefers-reduced-motion: reduce` fallback in `src/context/ThemeContext.tsx`.
+2. Legacy `ClawChives`/`PinchPad` stored plaintext `lb-` keys in SQLite and read `hu-` from `sessionStorage`. I kept HermitCloud's hash-only key ledger intact: plaintext `lb-` appears once on step 3 of `LobsterKeyWizard` (Eye-left-of-Copy + JSON download), persistent `LobsterKeyCard` displays the safe `keyFingerprint` + `SHA-256 Hash-Only` badge, and Profile Identity JSON re-download reads strictly from React memory behind a `ConfirmDialog`.
+
+On the backend, I added reversible migration `0002_user_profile.{up,down}.sql`, registered `users.{display_name, avatar_data}` in `metadataGuard.ts`, and implemented `PATCH /api/auth/profile` (`requireHuman`, rejecting `image/svg+xml` and payloads over 256 KB). `tsc --noEmit` and all 18 tests across 6 suites pass — including the new `tests/profile-api.test.ts` proving Layer-2 encryption at rest, SVG XSS rejection, and `lb-` 403 isolation. Visually checking every Light/Dark contrast edge and watching the 500ms circular ripple in a real browser remains for Lucas's live pass on `http://localhost:6767`.
+
+## 2026-11-28 15:57 — Multi-User Isolation & the Vaultwarden-Gated SuperLobster Control Plane
+
+Lucas directed the shift to the full ClawStack multi-user sovereign peer model (`ShellGuard` / `ClawChives` / `PinchPad` pattern): zero admin rows inside `users`, all `hu-` humans equal and strictly scoped by `WHERE owner_uuid = ?`, URL-only `/superlobster` gated solely by `.env` `ADMIN_TOKEN` (sealed `HTTP 503` when unset or weak), `DISABLE_SIGNUPS` with Genesis User #1 immunity, single-use `inv_` invite links, and `"Unlock"` renamed to **`"Claw In"`** across Landing and Login.
+
+Tracing HermitCloud's seams before cutting exposed two real differences from `ShellGuard`:
+1. HermitCloud persists photos and thumbnails outside SQLite as sharded UUIDv4 `.enc` streams under `data/blobs/{originals,thumbs}/aa/bb/<uuid>.enc`. A naive SQLite `ON DELETE CASCADE` on `users` would leave orphaned gigabytes on disk, and running `blobStore.deleteBlobIfExists()` on bad column names (`encrypted_size` vs `size_bytes`) or non-UUID strings (`assertValidUuid` inside `shardedPath`) fails closed. `superlobster-admin.test.ts` caught both immediately during our first run (`size_bytes` column mismatch in `GET /api/admin/users` and synthetic test blob IDs needing `generateUuid()`). Fixing `size_bytes` and pre-querying `orig_blob_id`/`thumb_blob_id` before committing the transactional `DELETE FROM users` verified clean disk unlink on cascade delete.
+2. Unlike `ShellGuard`, HermitCloud does not depend on `cookie-parser`, and its `api_tokens` table enforces `owner_uuid NOT NULL REFERENCES users(uuid)`. So `requireAdmin.ts` parses `Cookie` headers inline (`hc_admin_session`, `HttpOnly; SameSite=Strict; Path=/api/admin`, setting `Secure` only on TLS so plain LAN HTTP works), while `0003_superlobster_and_invites.{up,down}.sql` introduces dedicated `system_settings`, `invite_tokens`, and `uptime_buckets` tables with atomic one-shot invite burn inside `POST /api/auth/register`.
+
+`tsc --noEmit`, Vite + esbuild `npm run build`, and all 25 tests across 8 suites now pass, with every file in `src/` at or below 402 lines. Rendered visual inspection of `/superlobster`, `?invite=`, and disabled `"Claw In"` / `"Invite Only"` gateway states on localhost remains for browser check.
+

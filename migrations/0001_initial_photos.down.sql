@@ -1,0 +1,8 @@
+DROP TABLE IF EXISTS share_items;
+DROP TABLE IF EXISTS share_links;
+DROP TABLE IF EXISTS album_assets;
+DROP TABLE IF EXISTS albums;
+DROP TABLE IF EXISTS assets;
+DROP TABLE IF EXISTS api_tokens;
+DROP TABLE IF EXISTS lobster_keys;
+DROP TABLE IF EXISTS users;

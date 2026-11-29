@@ -1,0 +1,16 @@
+node_modules/
+dist/
+data/
+data-dev/
+data-test/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.enc
+*.part
+.env
+.env.*
+!.env.example
+hermitcloud_identity_*.json
+*.log
+.DS_Store

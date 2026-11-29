@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/* Enable class-based dark mode in Tailwind v4 (matches ClawStack Studios) */
+@variant dark (&:where(.dark, .dark *));
+
+/* Circular View Transition reveal rules (ClawChives / PinchPad signature) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html.light {
+    color-scheme: light;
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    background-color: #0f1419;
+    color: #faf8f6;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    min-block-size: 100dvh;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+
+  img, video, canvas, svg {
+    display: block;
+  }
+}
+
+/* Native <dialog> scroll containment per modern-web-guidance (never lock html/body overflow) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(15 23 42 / 0.55);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dark dialog::backdrop {
+  background: rgb(2 6 23 / 0.82);
+}
+
+.hc-scroll {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+.hc-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.hc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hc-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.hc-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.dark .hc-scroll::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.35);
+  background-clip: content-box;
+}
+
+.dark .hc-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.6);
+  background-clip: content-box;
+}

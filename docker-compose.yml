@@ -1,0 +1,28 @@
+services:
+  hermitcloud:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hermitcloud
+    restart: unless-stopped
+    ports:
+      - "${HERMITCLOUD_PORT:-6767}:6767"
+    environment:
+      - NODE_ENV=production
+      - PORT=6767
+      - DATA_DIR=/app/data
+      # Recommended: generate with `openssl rand -base64 32`
+      - DB_ENCRYPTION_KEY=${DB_ENCRYPTION_KEY:-}
+      # Genesis User #1 always hatches freely; true forces Invite-Only mode thereafter
+      - DISABLE_SIGNUPS=${DISABLE_SIGNUPS:-false}
+      # Optional >=16-char token arming the URL-only /superlobster control plane (unset = 503 sealed)
+      - ADMIN_TOKEN=${ADMIN_TOKEN:-}
+      # Storage ceilings in MB (5 GB max asset / 200 GB default library quota)
+      - MAX_ASSET_MB=${MAX_ASSET_MB:-5120}
+      - LIBRARY_QUOTA_MB=${LIBRARY_QUOTA_MB:-204800}
+      - TOKEN_TTL_MINUTES=${TOKEN_TTL_MINUTES:-1440}
+      # Linux / Unraid permissions (Unraid standard: PUID=99, PGID=100)
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+    volumes:
+      - ./data:/app/data
