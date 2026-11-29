@@ -35,6 +35,7 @@ interface AuthContextValue {
     uuid: string;
     username: string;
     huKey: string;
+    displayName?: string;
     inviteToken?: string;
   }) => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -156,12 +157,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const completeHatchedSession = useCallback(
-    async (params: { uuid: string; username: string; huKey: string; inviteToken?: string }) => {
+    async (params: {
+      uuid: string;
+      username: string;
+      huKey: string;
+      displayName?: string;
+      inviteToken?: string;
+    }) => {
       const keyHash = await sha256Hex(params.huKey);
       await restApi.registerOwner({
         uuid: params.uuid,
         username: params.username,
         keyHash,
+        displayName: params.displayName,
         inviteToken: params.inviteToken,
       });
       await loginWithClawKey(params.huKey);

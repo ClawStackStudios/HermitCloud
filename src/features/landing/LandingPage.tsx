@@ -23,6 +23,7 @@ import { useAuth } from '../../context/AuthContext.js';
 import { ThemeToggle } from '../../context/ThemeContext.js';
 import { captureInviteToken } from '../../lib/inviteUrl.js';
 import { type SignupStatusResponse, restApi } from '../../services/api/restAdapter.js';
+import { AuthGatewayCard } from './AuthGatewayCard.js';
 
 export function LandingPage() {
   const { isAuthenticated } = useAuth();
@@ -40,7 +41,8 @@ export function LandingPage() {
   const signupsAllowed = regStatus ? regStatus.signupsAllowed : true;
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 transition-colors dark:bg-[#0f1419] dark:text-[#faf8f6]">
+    <div className="relative min-h-dvh overflow-x-hidden bg-slate-50 text-slate-900 transition-colors dark:bg-[#0f1419] dark:text-[#faf8f6]">
+      <div className="pointer-events-none absolute top-0 left-1/2 z-0 h-[480px] w-[960px] -translate-x-1/2 bg-gradient-to-b from-cyan-500/10 via-amber-500/5 to-transparent blur-[120px]" />
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur-md dark:border-slate-800/80 dark:bg-slate-950/85">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
@@ -110,8 +112,18 @@ export function LandingPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <section className="text-center">
+      <main className="mx-auto max-w-6xl px-6 py-10 sm:py-16">
+        <section className="flex flex-col items-center text-center">
+          <div className="mb-8 w-full max-w-lg sm:max-w-xl md:max-w-2xl">
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-[24px] border border-slate-200/80 bg-gradient-to-br from-cyan-500/45 via-sky-400/25 to-amber-500/45 p-2 shadow-2xl shadow-cyan-500/15 sm:rounded-[32px] dark:border-slate-800">
+              <img
+                src="/assets/hermitcloud-logo.jpg"
+                alt="HermitCloud©™ — Zero-Knowledge Sovereign Photo & Video Vault"
+                className="h-full w-full rounded-[18px] bg-[#f6f4ef] object-cover shadow-inner sm:rounded-[24px]"
+              />
+            </div>
+          </div>
+
           <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-1.5 font-mono text-xs text-cyan-700 shadow-xs dark:border-slate-800 dark:bg-slate-900/90 dark:text-cyan-300">
             <span>Self-Hosted</span>
             <span className="text-slate-400 dark:text-slate-600">·</span>
@@ -189,11 +201,11 @@ export function LandingPage() {
                 ) : (
                   <button
                     type="button"
-                    disabled
-                    title="Hatch the first identity before Clawing In"
-                    className="cursor-not-allowed rounded-2xl border border-slate-200 bg-slate-100 px-7 py-3.5 text-sm font-semibold text-slate-400 opacity-60 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-600"
+                    onClick={() => document.getElementById('keys')?.scrollIntoView({ behavior: 'smooth' })}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-slate-300 bg-white px-7 py-3.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800"
                   >
-                    Claw In (No Identity Yet)
+                    <KeyRound className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                    How Keys Work
                   </button>
                 )}
               </>
@@ -201,7 +213,9 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="mt-20 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <AuthGatewayCard regStatus={regStatus} />
+
+        <section id="keys" className="mt-20 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
               icon: CalendarDays,

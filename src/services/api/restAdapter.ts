@@ -183,7 +183,13 @@ export const restApi = {
       {},
       false,
     ),
-  registerOwner: (payload: { uuid: string; username: string; keyHash: string; inviteToken?: string }) =>
+  registerOwner: (payload: {
+    uuid: string;
+    username: string;
+    keyHash: string;
+    displayName?: string;
+    inviteToken?: string;
+  }) =>
     requestJson<{ uuid: string; username: string; quotaBytes: number; createdAt: string }>(
       '/api/auth/register',
       { method: 'POST', body: JSON.stringify(payload) },

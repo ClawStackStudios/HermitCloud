@@ -34,6 +34,7 @@ export function SetupScreen() {
 
   const [step, setStep] = useState<'username' | 'backup' | 'submitting'>('username');
   const [username, setUsername] = useState('');
+  const [displayName, setDisplayName] = useState('');
   const [identity, setIdentity] = useState<IdentityFile | null>(null);
   const [downloaded, setDownloaded] = useState(false);
   const [acknowledgedLossRisk, setAcknowledgedLossRisk] = useState(false);
@@ -85,6 +86,7 @@ export function SetupScreen() {
         uuid: identity.uuid,
         username: identity.username,
         huKey: identity.token,
+        displayName: displayName.trim() || undefined,
         inviteToken: inviteToken ?? undefined,
       });
       clearPendingInviteToken();
@@ -154,20 +156,42 @@ export function SetupScreen() {
               </Link>
             </div>
           ) : step === 'username' ? (
-            <form onSubmit={handleGenerate} className="mt-6 space-y-5">
+            <form onSubmit={handleGenerate} className="mt-6 space-y-4">
               <div>
-                <label htmlFor="hc-username" className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Choose Owner Handle
+                <label
+                  htmlFor="hc-username"
+                  className="flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                >
+                  Username <span className="text-xs text-cyan-600 dark:text-cyan-400">*</span>
                 </label>
                 <input
                   id="hc-username"
                   type="text"
                   autoFocus
                   required
+                  maxLength={48}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="e.g. lucas"
-                  className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-400"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 font-mono text-sm text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-400"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="hc-display-name"
+                  className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+                >
+                  Display Name <span className="font-normal lowercase text-slate-400">(optional)</span>
+                </label>
+                <input
+                  id="hc-display-name"
+                  type="text"
+                  maxLength={80}
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="e.g. Lucas"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:placeholder-slate-500 dark:focus:border-cyan-400"
                 />
               </div>
 
