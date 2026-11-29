@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>HermitCloud</Name>
+  <Repository>ghcr.io/clawstackstudios/hermitcloud:latest</Repository>
+  <Registry>https://github.com/ClawStackStudios/HermitCloud/pkgs/container/hermitcloud</Registry>
+  <Network>bridge</Network>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/ClawStackStudios/HermitCloud/issues</Support>
+  <Project>https://github.com/ClawStackStudios/HermitCloud</Project>
+  <Overview>
+    HermitCloud is a self-hosted, zero-knowledge chronological photo and video vault (Year -&gt; Month -&gt; Day) built for the ClawStack Studios ecosystem.&#xD;
+    &#xD;
+    Features:&#xD;
+    - Zero Machine Learning by principle: deterministic calendar hierarchy, camera EXIF, #tags, and albums with zero face recognition or GPU idle burn.&#xD;
+    - Client-side ShellCryption (HC-STREAM-v1): per-asset 256-bit FEK wrapped under your hu- ClawKey, 4 MB AES-GCM chunks, and #fragment public sharing with GPS stripped by default.&#xD;
+    - Optional Layer-2 LobsterKeys (lb-) for autonomous agent curation without exposing pixels or GPS.&#xD;
+    - URL-only /superlobster control plane gated by .env ADMIN_TOKEN, DISABLE_SIGNUPS, single-use invites, and online SQLite backups.
+  </Overview>
+  <Category>MediaApp:Photos Cloud: Security:</Category>
+  <WebUI>http://[IP]:[PORT:6767]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/ClawStackStudios/HermitCloud/main/unraid/hermitcloud.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/ClawStackStudios/HermitCloud/main/public/assets/hermitcloud-icon.jpg</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>
+    Recommended: generate a 32-byte Base64 DB_ENCRYPTION_KEY (`openssl rand -base64 32`) for Layer-2 MetadataGuard encryption at rest, and a >=16-char ADMIN_TOKEN (`openssl rand -hex 24`) to arm `/superlobster`.
+  </Requires>
+  <Config Name="WebUI Port" Target="6767" Default="6767" Mode="tcp" Description="HermitCloud SPA and Carapace API HTTP port" Type="Port" Display="always" Required="true" Mask="false">6767</Config>
+  <Config Name="AppData Directory" Target="/app/data" Default="/mnt/user/appdata/hermitcloud" Mode="rw" Description="Persistent storage for db.sqlite, audit.sqlite, sharded encrypted blobs/, and backups/" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/hermitcloud</Config>
+  <Config Name="DB_ENCRYPTION_KEY" Target="DB_ENCRYPTION_KEY" Default="" Mode="" Description="32-byte Base64 key (`openssl rand -base64 32`) enabling HC-META AES-256-GCM encryption on Layer-2 SQLite columns" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="ADMIN_TOKEN" Target="ADMIN_TOKEN" Default="" Mode="" Description=">=16-char token arming the URL-only /superlobster control plane (leave empty to keep /superlobster sealed at HTTP 503)" Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="DISABLE_SIGNUPS" Target="DISABLE_SIGNUPS" Default="false" Mode="" Description="Set true for Invite-Only onboarding after Genesis User #1 hatches" Type="Variable" Display="always" Required="false" Mask="false">false</Config>
+  <Config Name="MAX_ASSET_MB" Target="MAX_ASSET_MB" Default="5120" Mode="" Description="Maximum single upload size in MB (1-20480)" Type="Variable" Display="advanced" Required="false" Mask="false">5120</Config>
+  <Config Name="LIBRARY_QUOTA_MB" Target="LIBRARY_QUOTA_MB" Default="204800" Mode="" Description="Default storage quota per user in MB (10-10485760)" Type="Variable" Display="advanced" Required="false" Mask="false">204800</Config>
+  <Config Name="TOKEN_TTL_MINUTES" Target="TOKEN_TTL_MINUTES" Default="1440" Mode="" Description="Bearer api- session token lifetime in minutes" Type="Variable" Display="advanced" Required="false" Mask="false">1440</Config>
+  <Config Name="TRUST_PROXY" Target="TRUST_PROXY" Default="false" Mode="" Description="Set true when running behind Caddy, Nginx, SWAG, or Traefik" Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="CORS_ORIGIN" Target="CORS_ORIGIN" Default="" Mode="" Description="Optional comma-separated allowed CORS origins (leave empty for LAN-open)" Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Unraid user ID (99 = nobody)" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Unraid group ID (100 = users)" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
+  <Config Name="NODE_ENV" Target="NODE_ENV" Default="production" Mode="" Description="Node runtime environment" Type="Variable" Display="advanced-hide" Required="true" Mask="false">production</Config>
+  <Config Name="PORT" Target="PORT" Default="6767" Mode="" Description="Internal container HTTP listen port" Type="Variable" Display="advanced-hide" Required="true" Mask="false">6767</Config>
+  <Config Name="DATA_DIR" Target="DATA_DIR" Default="/app/data" Mode="" Description="Internal container data mount path" Type="Variable" Display="advanced-hide" Required="true" Mask="false">/app/data</Config>
+</Container>

@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./public/assets/hermitcloud-logo.jpg" alt="HermitCloud©™ — Zero-Knowledge Sovereign Photo & Video Vault" width="560" />
+
 # 🐚 HermitCloud
 
 ```text
@@ -8,7 +10,7 @@
 ███████║█████╗  ██████╔╝██╔████╔██║██║   ██║   ██║     ██║     ██║   ██║██║   ██║██║  ██║
 ██╔══██║██╔══╝  ██╔══██╗██║╚██╔╝██║██║   ██║   ██║     ██║     ██║   ██║██║   ██║██║  ██║
 ██║  ██║███████╗██║  ██║██║ ╚═╝ ██║██║   ██║   ╚██████╗███████╗╚██████╔╝╚██████╔╝██████╔╝
-╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝   ╚═╝    ╚═════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═════╝
+╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝   ╚═╝    ╚═════╝╚══════╝ ╚═════╝  ╚═════╝ ╚═════╝ 
                                ~ ClawStack Studios©™ ~
 ```
 
@@ -23,6 +25,7 @@
 [![Vite](https://img.shields.io/badge/Vite_6-646CFF?style=for-the-badge&logo=vite&logoColor=FFD62E)](https://vite.dev/)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind_v4-38BDF8?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](./Dockerfile)
+[![Unraid](https://img.shields.io/badge/Unraid-Template-f59e0b?style=for-the-badge)](./unraid/hermitcloud.xml)
 [![SQLite](https://img.shields.io/badge/SQLite_WAL-07405E?style=for-the-badge&logo=sqlite&logoColor=white)](./ARCHITECTURE.md)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-3b82f6?style=for-the-badge)](#)
 
@@ -31,6 +34,10 @@
 ---
 
 ## 📌 Overview
+
+<p align="center">
+  <img src="./public/assets/hermitcloud-feature-graphic.jpg" alt="HermitCloud Zero-Knowledge Photo Vault Feature Showcase" width="100%" />
+</p>
 
 **HermitCloud** is a self-hosted, single-container Google Photos / Immich alternative built on **ClawStack Studios©™** invariants:
 
@@ -109,7 +116,7 @@ docker run -d \
   hermitcloud:local
 ```
 
-> **Unraid Tip**: Set `-e PUID=99 -e PGID=100` and bind `-v /mnt/user/appdata/hermitcloud:/app/data`. Back up the entire `appdata/hermitcloud` folder (`db.sqlite`, `audit.sqlite`, and `blobs/` together) and store `DB_ENCRYPTION_KEY` + your `hu-` JSON file separately!
+> **Unraid Tip**: Use [`./unraid/hermitcloud.xml`](./unraid/hermitcloud.xml) (pre-configured with `PUID=99`, `PGID=100`, `/mnt/user/appdata/hermitcloud:/app/data`, and the HermitCloud icon). Back up the entire `appdata/hermitcloud` folder (`db.sqlite`, `audit.sqlite`, and `blobs/` together) and store `DB_ENCRYPTION_KEY` + your `hu-` JSON file separately!
 
 </details>
 
