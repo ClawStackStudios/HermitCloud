@@ -81,7 +81,8 @@ export function createAssetsRouter(
     }
 
     const limit = Math.min(2000, Math.max(1, Number.parseInt(String(req.query.limit ?? '500'), 10) || 500));
-    params.push(limit);
+    const offset = Math.max(0, Number.parseInt(String(req.query.offset ?? '0'), 10) || 0);
+    params.push(limit, offset);
 
     const rawRows = dbCtx.db
       .prepare(`
@@ -90,7 +91,7 @@ export function createAssetsRouter(
         ${joinAlbum}
         WHERE ${conditions.join(' AND ')}
         ORDER BY a.captured_at_ms DESC, a.created_at DESC
-        LIMIT ?
+        LIMIT ? OFFSET ?
       `)
       .all(...params) as Array<Record<string, unknown>>;
 

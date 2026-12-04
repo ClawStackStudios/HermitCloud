@@ -152,6 +152,21 @@ export function createUploadsRouter(
     }
   });
 
+  router.get('/:uploadId', (req, res) => {
+    try {
+      const session = blobStore.getSession(String(req.params.uploadId), req.auth!.ownerUuid);
+      sendOk(res, {
+        uploadId: session.uploadId,
+        assetId: session.assetId,
+        expectedChunks: session.expectedChunks,
+        receivedChunks: session.receivedChunks,
+        thumbWritten: session.thumbWritten,
+      });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   router.put('/:uploadId/thumb', preStreamChunkGuard(config.maxChunkBytes), rawBinaryParser, (req, res) => {
     try {
       const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);

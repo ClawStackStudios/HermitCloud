@@ -40,6 +40,10 @@ const uptimeTimer = setInterval(recordUptimePing, 60_000);
 uptimeTimer.unref();
 
 const stopBackupScheduler = startBackupScheduler(config.dataDir, dbCtx, blobStore);
+const stagingSweepTimer = setInterval(() => {
+  blobStore.sweepStaleStaging();
+}, 60 * 60 * 1000);
+stagingSweepTimer.unref();
 
 const server = app.listen(config.port, '0.0.0.0', () => {
   console.log(
@@ -65,6 +69,7 @@ const server = app.listen(config.port, '0.0.0.0', () => {
 function shutdown(signal: string): void {
   console.log(`[HermitCloud] Received ${signal}, closing server & SQLite connections...`);
   clearInterval(uptimeTimer);
+  clearInterval(stagingSweepTimer);
   stopBackupScheduler();
   dbCtx.logAudit({
     actorType: 'system',

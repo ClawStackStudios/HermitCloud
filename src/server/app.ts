@@ -80,9 +80,18 @@ export function createApp({
   const apiRateLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: config.nodeEnv === 'test' ? 10_000 : 600,
+    skip: (req) => req.path.startsWith('/uploads'),
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, error: 'RATE_LIMITED', message: 'Too many API requests' },
+  });
+
+  const uploadRateLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: config.nodeEnv === 'test' ? 20_000 : 3000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, error: 'RATE_LIMITED', message: 'Too many upload chunk requests' },
   });
 
   app.use('/api', apiRateLimiter);
@@ -115,7 +124,7 @@ export function createApp({
   app.use('/api/admin', createAdminOpsRouter(config, dbCtx, adminGuard, blobStore));
   app.use('/api/agent-keys', createAgentKeysRouter(dbCtx, authMw));
   app.use('/api/timeline', createTimelineRouter(dbCtx, authMw, fieldCipher));
-  app.use('/api/uploads', createUploadsRouter(config, dbCtx, blobStore, authMw, fieldCipher));
+  app.use('/api/uploads', uploadRateLimiter, createUploadsRouter(config, dbCtx, blobStore, authMw, fieldCipher));
   app.use('/api/assets', createAssetsRouter(dbCtx, blobStore, authMw, fieldCipher));
   app.use('/api/albums', createAlbumsRouter(dbCtx, authMw, fieldCipher));
   app.use('/api/shares', sharesRouter);

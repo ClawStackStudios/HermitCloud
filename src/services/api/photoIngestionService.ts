@@ -12,7 +12,7 @@
 import {
   DEFAULT_PLAIN_CHUNK_BYTES,
   type PrivateAssetMeta,
-  computeDedupHmacFromChunks,
+  computeDedupHmacFromAsyncChunks,
   createStreamHeader,
   deriveAssetSubkey,
   deriveDedupKey,
@@ -41,16 +41,17 @@ export interface IngestionJobItem {
 }
 
 async function computeFileDedupHmac(file: File, dedupKey: Uint8Array): Promise<string> {
-  const chunks: Uint8Array[] = [];
-  if (file.size === 0) {
-    chunks.push(new Uint8Array(0));
-  } else {
+  async function* sliceStream(): AsyncGenerator<Uint8Array> {
+    if (file.size === 0) {
+      yield new Uint8Array(0);
+      return;
+    }
     for (let offset = 0; offset < file.size; offset += DEFAULT_PLAIN_CHUNK_BYTES) {
       const slice = file.slice(offset, Math.min(offset + DEFAULT_PLAIN_CHUNK_BYTES, file.size));
-      chunks.push(new Uint8Array(await slice.arrayBuffer()));
+      yield new Uint8Array(await slice.arrayBuffer());
     }
   }
-  return computeDedupHmacFromChunks(dedupKey, chunks);
+  return computeDedupHmacFromAsyncChunks(dedupKey, sliceStream());
 }
 
 export async function ingestDroppedFiles(params: {

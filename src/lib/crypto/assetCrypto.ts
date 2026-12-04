@@ -355,3 +355,31 @@ export function computeDedupHmacBuffer(
   }
   return computeDedupHmacFromChunks(dedupKey, slices);
 }
+
+/**
+ * Streaming async variant for browser `File.slice()` so multi-GB videos
+ * never retain more than one 4 MB chunk in heap at a time.
+ */
+export async function computeDedupHmacFromAsyncChunks(
+  dedupKey: Uint8Array,
+  chunks: AsyncIterable<Uint8Array>,
+): Promise<string> {
+  const chunkMacs: Uint8Array[] = [];
+  let totalBytes = 0;
+  let index = 0;
+  for await (const chunk of chunks) {
+    const prefix = new Uint8Array(4 + chunk.byteLength);
+    new DataView(prefix.buffer).setUint32(0, index++, false);
+    prefix.set(chunk, 4);
+    chunkMacs.push(hmacSha256(dedupKey, prefix));
+    totalBytes += chunk.byteLength;
+  }
+  const summary = new Uint8Array(chunkMacs.length * 32 + 8);
+  for (let i = 0; i < chunkMacs.length; i++) {
+    summary.set(chunkMacs[i], i * 32);
+  }
+  const view = new DataView(summary.buffer);
+  view.setUint32(chunkMacs.length * 32, Math.floor(totalBytes / 0x100000000), false);
+  view.setUint32(chunkMacs.length * 32 + 4, totalBytes >>> 0, false);
+  return bytesToHex(hmacSha256(dedupKey, summary));
+}

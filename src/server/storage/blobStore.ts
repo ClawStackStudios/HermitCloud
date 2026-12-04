@@ -74,6 +74,14 @@ export class ShardedBlobStore {
     return path.join(this.stagingDir, assertValidUuid(uploadId, 'uploadId'));
   }
 
+  private stagingMetaPath(uploadId: string): string {
+    return path.join(this.stagingSessionDir(uploadId), 'session.json');
+  }
+
+  private persistSession(session: StagingSession): void {
+    fs.writeFileSync(this.stagingMetaPath(session.uploadId), JSON.stringify(session), 'utf8');
+  }
+
   initStaging(params: {
     ownerUuid: string;
     assetId: string;
@@ -103,12 +111,24 @@ export class ShardedBlobStore {
       createdAtMs: Date.now(),
     };
     this.sessions.set(uploadId, session);
+    this.persistSession(session);
     return session;
   }
 
   getSession(uploadId: string, ownerUuid: string): StagingSession {
     const cleanId = assertValidUuid(uploadId, 'uploadId');
-    const session = this.sessions.get(cleanId);
+    let session = this.sessions.get(cleanId);
+    if (!session) {
+      const metaPath = this.stagingMetaPath(cleanId);
+      if (fs.existsSync(metaPath)) {
+        try {
+          session = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as StagingSession;
+          this.sessions.set(cleanId, session);
+        } catch {
+          session = undefined;
+        }
+      }
+    }
     if (!session || session.ownerUuid !== ownerUuid) {
       throw new BlobStoreError('Upload session not found', 404);
     }
@@ -123,10 +143,15 @@ export class ShardedBlobStore {
     const thumbPart = path.join(this.stagingSessionDir(session.uploadId), 'thumb.part');
     fs.writeFileSync(thumbPart, bytes);
     session.thumbWritten = true;
+    this.persistSession(session);
   }
 
   appendStagingChunk(uploadId: string, ownerUuid: string, chunkIndex: number, bytes: Buffer): void {
     const session = this.getSession(uploadId, ownerUuid);
+    if (chunkIndex === session.receivedChunks - 1 && chunkIndex >= 0) {
+      // Idempotent retry of the immediately preceding chunk (e.g., response timeout)
+      return;
+    }
     if (chunkIndex !== session.receivedChunks) {
       throw new BlobStoreError(
         `Out-of-order chunk index ${chunkIndex} (expected ${session.receivedChunks})`,
@@ -145,6 +170,7 @@ export class ShardedBlobStore {
       fs.closeSync(fd);
     }
     session.receivedChunks += 1;
+    this.persistSession(session);
   }
 
   commitStaging(uploadId: string, ownerUuid: string): { origBytesOnDisk: number; thumbBytesOnDisk: number } {
