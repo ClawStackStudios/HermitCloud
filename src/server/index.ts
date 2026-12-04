@@ -10,6 +10,7 @@ import { openDatabases } from './database/connection.js';
 import { ShardedBlobStore } from './storage/blobStore.js';
 import { readSystemSettingInt, startBackupScheduler } from './utils/backupManager.js';
 import { createFieldCipher } from './utils/fieldEncryption.js';
+import { sweepExpiredTrash } from './utils/trashSweep.js';
 
 const config = loadRuntimeConfig(process.env);
 const dbCtx = openDatabases(config.dataDir);
@@ -40,9 +41,27 @@ const uptimeTimer = setInterval(recordUptimePing, 60_000);
 uptimeTimer.unref();
 
 const stopBackupScheduler = startBackupScheduler(config.dataDir, dbCtx, blobStore);
-const stagingSweepTimer = setInterval(() => {
-  blobStore.sweepStaleStaging();
-}, 60 * 60 * 1000);
+
+const runHourlyMaintenance = () => {
+  try {
+    blobStore.sweepStaleStaging();
+  } catch (err) {
+    console.error('[Maintenance] Staging sweep failed:', err);
+  }
+  try {
+    const result = sweepExpiredTrash(dbCtx, blobStore);
+    if (result.purgedCount > 0) {
+      console.log(
+        `[Maintenance] Trash retention sweep purged ${result.purgedCount} expired asset(s) across ${result.ownersAffected} vault(s).`,
+      );
+    }
+  } catch (err) {
+    console.error('[Maintenance] Trash retention sweep failed:', err);
+  }
+};
+
+runHourlyMaintenance();
+const stagingSweepTimer = setInterval(runHourlyMaintenance, 60 * 60 * 1000);
 stagingSweepTimer.unref();
 
 const server = app.listen(config.port, '0.0.0.0', () => {

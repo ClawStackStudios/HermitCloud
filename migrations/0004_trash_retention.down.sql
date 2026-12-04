@@ -1,0 +1,2 @@
+-- Rollback HermitCloud Schema 0004
+-- SQLite preserves additive column compatibility; no destructive table rebuild on downgrade.

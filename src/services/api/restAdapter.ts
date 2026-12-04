@@ -209,17 +209,19 @@ export const restApi = {
       username: string;
       displayName: string;
       avatarData: string;
+      trashRetentionDays: 30 | 60 | 90;
       actorType: 'human' | 'agent';
       usedBytes: number;
       quotaBytes: number;
       createdAt?: string;
     }>('/api/auth/me'),
-  updateProfile: (payload: { displayName?: string; avatarData?: string }) =>
+  updateProfile: (payload: { displayName?: string; avatarData?: string; trashRetentionDays?: 30 | 60 | 90 }) =>
     requestJson<{
       uuid: string;
       username: string;
       displayName: string;
       avatarData: string;
+      trashRetentionDays: 30 | 60 | 90;
     }>('/api/auth/profile', { method: 'PATCH', body: JSON.stringify(payload) }),
   logout: () => requestJson<{ loggedOut: boolean }>('/api/auth/logout', { method: 'POST' }),
 

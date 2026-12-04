@@ -18,6 +18,7 @@ export interface SessionUser {
   username: string;
   displayName: string;
   avatarData: string;
+  trashRetentionDays: 30 | 60 | 90;
   quotaBytes: number;
   usedBytes: number;
   createdAt?: string;
@@ -39,7 +40,11 @@ interface AuthContextValue {
     inviteToken?: string;
   }) => Promise<void>;
   refreshProfile: () => Promise<void>;
-  updateProfile: (payload: { displayName?: string; avatarData?: string }) => Promise<void>;
+  updateProfile: (payload: {
+    displayName?: string;
+    avatarData?: string;
+    trashRetentionDays?: 30 | 60 | 90;
+  }) => Promise<void>;
   retractVault: () => Promise<void>;
 }
 
@@ -113,24 +118,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       username: me.username,
       displayName: me.displayName ?? '',
       avatarData: me.avatarData ?? '',
+      trashRetentionDays: me.trashRetentionDays ?? 30,
       usedBytes: me.usedBytes,
       quotaBytes: me.quotaBytes,
       createdAt: me.createdAt,
     });
   }, []);
 
-  const updateProfile = useCallback(async (payload: { displayName?: string; avatarData?: string }) => {
-    const updated = await restApi.updateProfile(payload);
-    setUser((prev) =>
-      prev
-        ? {
-            ...prev,
-            displayName: updated.displayName,
-            avatarData: updated.avatarData,
-          }
-        : prev,
-    );
-  }, []);
+  const updateProfile = useCallback(
+    async (payload: { displayName?: string; avatarData?: string; trashRetentionDays?: 30 | 60 | 90 }) => {
+      const updated = await restApi.updateProfile(payload);
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              displayName: updated.displayName,
+              avatarData: updated.avatarData,
+              trashRetentionDays: updated.trashRetentionDays ?? prev.trashRetentionDays,
+            }
+          : prev,
+      );
+    },
+    [],
+  );
 
   const loginWithClawKey = useCallback(async (rawHuKey: string) => {
     const cleanKey = rawHuKey.trim();
@@ -150,6 +160,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       username: me.username,
       displayName: me.displayName ?? '',
       avatarData: me.avatarData ?? '',
+      trashRetentionDays: me.trashRetentionDays ?? 30,
       usedBytes: me.usedBytes,
       quotaBytes: me.quotaBytes,
       createdAt: me.createdAt,

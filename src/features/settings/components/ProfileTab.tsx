@@ -7,7 +7,7 @@
  * - Displays Account Information + confirmation-gated in-memory Identity JSON re-download
  */
 
-import { Clock, Download, Loader2, Save, ShieldCheck, Upload, User, X } from 'lucide-react';
+import { Clock, Download, Loader2, Save, ShieldCheck, Trash2, Upload, User, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { ConfirmDialog } from '../../../components/ui/ModalDialog.js';
 import { useAuth } from '../../../context/AuthContext.js';
@@ -58,6 +58,7 @@ export function ProfileTab() {
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [avatar, setAvatar] = useState(user?.avatarData ?? '');
+  const [trashRetentionDays, setTrashRetentionDays] = useState<30 | 60 | 90>(user?.trashRetentionDays ?? 30);
   const [isSaving, setIsSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [confirmDownloadOpen, setConfirmDownloadOpen] = useState(false);
@@ -65,7 +66,8 @@ export function ProfileTab() {
   useEffect(() => {
     setDisplayName(user?.displayName ?? '');
     setAvatar(user?.avatarData ?? '');
-  }, [user?.displayName, user?.avatarData]);
+    setTrashRetentionDays(user?.trashRetentionDays ?? 30);
+  }, [user?.displayName, user?.avatarData, user?.trashRetentionDays]);
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -87,7 +89,11 @@ export function ProfileTab() {
     setIsSaving(true);
     setStatusMsg(null);
     try {
-      await updateProfile({ displayName: displayName.trim(), avatarData: avatar });
+      await updateProfile({
+        displayName: displayName.trim(),
+        avatarData: avatar,
+        trashRetentionDays,
+      });
       setStatusMsg({ kind: 'ok', text: 'Profile updated successfully!' });
       window.setTimeout(() => setStatusMsg(null), 3000);
     } catch (err) {
@@ -225,6 +231,34 @@ export function ProfileTab() {
                 <option value="30">30 Minutes (Default)</option>
                 <option value="60">1 Hour</option>
                 <option value="0">Never (Manual Retract)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Trash Bin Retention Period */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <Trash2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+                  Trash Bin Retention Period
+                </div>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Deleted server copies stay recoverable in Trash before automatic permanent removal. Device photos are never deleted.
+                </p>
+              </div>
+              <select
+                value={String(trashRetentionDays)}
+                onChange={(e) => {
+                  const v = Number.parseInt(e.target.value, 10);
+                  if (v === 30 || v === 60 || v === 90) setTrashRetentionDays(v);
+                }}
+                aria-label="Trash bin retention period"
+                className="h-10 shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              >
+                <option value="30">30 Days (Default)</option>
+                <option value="60">60 Days</option>
+                <option value="90">90 Days</option>
               </select>
             </div>
           </div>

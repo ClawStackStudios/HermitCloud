@@ -20,6 +20,7 @@ import type { RuntimeConfig } from '../src/server/config/storageConfig.js';
 import { type DatabaseContext, openDatabases } from '../src/server/database/connection.js';
 import { ShardedBlobStore } from '../src/server/storage/blobStore.js';
 import { createFieldCipher, isMetaEncrypted } from '../src/server/utils/fieldEncryption.js';
+import { sweepExpiredTrash } from '../src/server/utils/trashSweep.js';
 
 const TINY_PNG_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -27,6 +28,7 @@ const TINY_PNG_DATA_URL =
 describe('Owner Profile Persistence & OWASP Boundaries', () => {
   let tmpDir: string;
   let dbCtx: DatabaseContext;
+  let blobStore: ShardedBlobStore;
   let server: Server;
   let baseUrl: string;
   let ownerUuid: string;
@@ -50,7 +52,7 @@ describe('Owner Profile Persistence & OWASP Boundaries', () => {
     };
 
     dbCtx = openDatabases(tmpDir);
-    const blobStore = new ShardedBlobStore(tmpDir);
+    blobStore = new ShardedBlobStore(tmpDir);
     const fieldCipher = createFieldCipher(config.dbEncryptionKey);
     const app = createApp({ config, dbCtx, blobStore, fieldCipher });
 
@@ -150,5 +152,96 @@ describe('Owner Profile Persistence & OWASP Boundaries', () => {
       body: JSON.stringify({ displayName: 'Hijacked' }),
     });
     assert.equal(agentPatch.status, 403);
+  });
+
+  it('persists trashRetentionDays (30/60/90), rejects invalid values, and sweeps only expired trashed assets', async () => {
+    const me0 = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${humanToken}` },
+    });
+    assert.equal(me0.status, 200);
+    assert.equal((await me0.json()).data.trashRetentionDays, 30);
+
+    // Invalid retention period rejected with 400
+    const badRes = await fetch(`${baseUrl}/api/auth/profile`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${humanToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashRetentionDays: 45 }),
+    });
+    assert.equal(badRes.status, 400);
+
+    // Update to 60 days
+    const patch60 = await fetch(`${baseUrl}/api/auth/profile`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${humanToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trashRetentionDays: 60 }),
+    });
+    assert.equal(patch60.status, 200);
+    assert.equal((await patch60.json()).data.trashRetentionDays, 60);
+
+    // Seed 3 assets: 1 expired in trash (65 days ago), 1 fresh in trash (10 days ago), 1 active library asset
+    const nowMs = Date.now();
+    const DAY = 24 * 60 * 60 * 1000;
+    const expiredId = generateUuid();
+    const freshTrashId = generateUuid();
+    const activeId = generateUuid();
+    const expOrig = generateUuid();
+    const expThumb = generateUuid();
+    const freshOrig = generateUuid();
+    const freshThumb = generateUuid();
+    const actOrig = generateUuid();
+    const actThumb = generateUuid();
+
+    const blobFilePath = (tier: 'originals' | 'thumbs', id: string) => {
+      const hex = id.replace(/-/g, '');
+      return path.join(tmpDir, 'blobs', tier, hex.slice(0, 2), hex.slice(2, 4), `${id}.enc`);
+    };
+
+    for (const [tier, id] of [
+      ['originals', expOrig],
+      ['thumbs', expThumb],
+      ['originals', freshOrig],
+      ['thumbs', freshThumb],
+      ['originals', actOrig],
+      ['thumbs', actThumb],
+    ] as const) {
+      const p = blobFilePath(tier, id);
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      fs.writeFileSync(p, Buffer.from('enc'));
+    }
+
+    const insert = dbCtx.db.prepare(
+      `INSERT INTO assets (
+        id, owner_uuid, dedup_hmac, media_kind, width, height, duration_ms, size_bytes,
+        captured_at_ms, captured_year, captured_month, captured_day,
+        orig_blob_id, thumb_blob_id, wrapped_fek, private_exif,
+        file_name, mime_type, camera_label, tags, is_favorite,
+        archived_at, trashed_at, created_at, updated_at
+      ) VALUES (
+        ?, ?, ?, 'image', 100, 100, 0, 123,
+        ?, 2026, 1, 1,
+        ?, ?, 'wrapped_fek_placeholder_0123456789', 'private_exif_placeholder_0123456789',
+        'photo.jpg', 'image/jpeg', '', '[]', 0,
+        NULL, ?, ?, ?
+      )`,
+    );
+    const createdIso = new Date(nowMs - 70 * DAY).toISOString();
+    insert.run(expiredId, ownerUuid, '1'.repeat(64), nowMs, expOrig, expThumb, new Date(nowMs - 65 * DAY).toISOString(), createdIso, createdIso);
+    insert.run(freshTrashId, ownerUuid, '2'.repeat(64), nowMs, freshOrig, freshThumb, new Date(nowMs - 10 * DAY).toISOString(), createdIso, createdIso);
+    insert.run(activeId, ownerUuid, '3'.repeat(64), nowMs, actOrig, actThumb, null, createdIso, createdIso);
+
+    const sweep = sweepExpiredTrash(dbCtx, blobStore, nowMs);
+    assert.equal(sweep.purgedCount, 1);
+    assert.equal(sweep.ownersAffected, 1);
+
+    // Expired row & blobs removed
+    assert.equal(dbCtx.db.prepare('SELECT id FROM assets WHERE id = ?').get(expiredId), undefined);
+    assert.equal(fs.existsSync(blobFilePath('originals', expOrig)), false);
+    assert.equal(fs.existsSync(blobFilePath('thumbs', expThumb)), false);
+
+    // Fresh trashed item & active item preserved
+    assert.ok(dbCtx.db.prepare('SELECT id FROM assets WHERE id = ?').get(freshTrashId));
+    assert.equal(fs.existsSync(blobFilePath('originals', freshOrig)), true);
+    assert.ok(dbCtx.db.prepare('SELECT id FROM assets WHERE id = ?').get(activeId));
+    assert.equal(fs.existsSync(blobFilePath('originals', actOrig)), true);
   });
 });

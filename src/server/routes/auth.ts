@@ -51,6 +51,7 @@ const ProfileUpdateSchema = z.object({
       return Buffer.from(b64, 'base64').byteLength <= MAX_AVATAR_BYTES;
     }, 'Avatar image exceeds 256 KB maximum size')
     .optional(),
+  trashRetentionDays: z.union([z.literal(30), z.literal(60), z.literal(90)]).optional(),
 });
 
 function resolveNewUserQuotaBytes(config: RuntimeConfig, dbCtx: DatabaseContext): number {
@@ -317,9 +318,15 @@ export function createAuthRouter(
       .prepare('SELECT COALESCE(SUM(size_bytes), 0) AS usedBytes FROM assets WHERE owner_uuid = ?')
       .get(auth.ownerUuid) as { usedBytes: number };
     const rawUserRow = dbCtx.db
-      .prepare('SELECT quota_bytes, created_at, display_name, avatar_data FROM users WHERE uuid = ?')
+      .prepare('SELECT quota_bytes, created_at, display_name, avatar_data, trash_retention_days FROM users WHERE uuid = ?')
       .get(auth.ownerUuid) as
-      | { quota_bytes: number; created_at: string; display_name: string; avatar_data: string }
+      | {
+          quota_bytes: number;
+          created_at: string;
+          display_name: string;
+          avatar_data: string;
+          trash_retention_days: number;
+        }
       | undefined;
     const userRow = rawUserRow ? prepareRead('users', rawUserRow, fieldCipher) : undefined;
 
@@ -328,6 +335,7 @@ export function createAuthRouter(
       username: auth.username,
       displayName: userRow?.display_name ?? '',
       avatarData: userRow?.avatar_data ?? '',
+      trashRetentionDays: userRow?.trash_retention_days ?? 30,
       actorType: auth.actorType,
       actorLabel: auth.actorLabel,
       permissions: auth.permissions,
@@ -343,8 +351,10 @@ export function createAuthRouter(
       const body = ProfileUpdateSchema.parse(req.body);
 
       const rawExisting = dbCtx.db
-        .prepare('SELECT display_name, avatar_data FROM users WHERE uuid = ?')
-        .get(auth.ownerUuid) as { display_name: string; avatar_data: string } | undefined;
+        .prepare('SELECT display_name, avatar_data, trash_retention_days FROM users WHERE uuid = ?')
+        .get(auth.ownerUuid) as
+        | { display_name: string; avatar_data: string; trash_retention_days: number }
+        | undefined;
 
       if (!rawExisting) {
         sendErr(res, 404, 'NOT_FOUND', 'Owner profile not found');
@@ -354,6 +364,8 @@ export function createAuthRouter(
       const existing = prepareRead('users', rawExisting, fieldCipher);
       const nextDisplayName = body.displayName !== undefined ? body.displayName : existing.display_name;
       const nextAvatarData = body.avatarData !== undefined ? body.avatarData : existing.avatar_data;
+      const nextTrashRetentionDays =
+        body.trashRetentionDays !== undefined ? body.trashRetentionDays : existing.trash_retention_days ?? 30;
 
       const sealed = prepareWrite(
         'users',
@@ -362,8 +374,8 @@ export function createAuthRouter(
       );
 
       dbCtx.db
-        .prepare('UPDATE users SET display_name = ?, avatar_data = ? WHERE uuid = ?')
-        .run(sealed.display_name, sealed.avatar_data, auth.ownerUuid);
+        .prepare('UPDATE users SET display_name = ?, avatar_data = ?, trash_retention_days = ? WHERE uuid = ?')
+        .run(sealed.display_name, sealed.avatar_data, nextTrashRetentionDays, auth.ownerUuid);
 
       dbCtx.logAudit({
         ownerUuid: auth.ownerUuid,
@@ -372,6 +384,7 @@ export function createAuthRouter(
         action: 'AUTH_PROFILE_UPDATED',
         targetId: auth.ownerUuid,
         ipAddress: req.ip,
+        detail: { trashRetentionDays: nextTrashRetentionDays },
       });
 
       sendOk(res, {
@@ -379,6 +392,7 @@ export function createAuthRouter(
         username: auth.username,
         displayName: nextDisplayName,
         avatarData: nextAvatarData,
+        trashRetentionDays: nextTrashRetentionDays,
       });
     } catch (err) {
       handleRouteError(res, err);
