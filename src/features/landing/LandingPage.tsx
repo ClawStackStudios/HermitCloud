@@ -288,7 +288,7 @@ export function LandingPage() {
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <span>
                   <code className="text-emerald-700 dark:text-emerald-300">api-</code> <strong>Session Bearer</strong>:
-                  Short-lived token hashed at rest in SQLite, purged immediately on Log Out.
+                  Short-lived token hashed at rest in SQLite, purged immediately on Lock Shell.
                 </span>
               </div>
             </div>
