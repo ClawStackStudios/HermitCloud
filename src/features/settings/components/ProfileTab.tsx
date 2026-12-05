@@ -208,13 +208,13 @@ export function ProfileTab() {
             </div>
           </div>
 
-          {/* Retract Inactivity Auto-Lock */}
+          {/* Auto-Log Out Inactivity Timer */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                   <Clock className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-                  Retract (Auto-Lock Inactivity Timer)
+                  Auto-Log Out (Inactivity Timer)
                 </div>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   Purges in-memory <code className="font-mono text-cyan-700 dark:text-cyan-400">ShellKey</code> and
@@ -224,13 +224,13 @@ export function ProfileTab() {
               <select
                 value={String(retractMinutes)}
                 onChange={(e) => setRetractMinutes(Number.parseInt(e.target.value, 10))}
-                aria-label="Inactivity auto-lock duration"
+                aria-label="Inactivity auto-log out duration"
                 className="h-10 shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
               >
                 <option value="15">15 Minutes</option>
                 <option value="30">30 Minutes (Default)</option>
                 <option value="60">1 Hour</option>
-                <option value="0">Never (Manual Retract)</option>
+                <option value="0">Never (Manual Log Out)</option>
               </select>
             </div>
           </div>

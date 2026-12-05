@@ -355,11 +355,11 @@ export function PhotosShell() {
               <button
                 type="button"
                 onClick={() => void handleClawOut()}
-                title="Retract (Lock Vault & Zeroize Memory Keys)"
+                title="Log Out (Zeroize Memory Keys)"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-amber-500/50 hover:text-amber-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-amber-500/50 dark:hover:text-amber-300"
               >
                 <Lock className="h-3.5 w-3.5" />
-                <span className="hidden md:inline">Retract</span>
+                <span className="hidden md:inline">Log Out</span>
               </button>
             </div>
           </header>
