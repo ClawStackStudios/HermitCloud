@@ -13,6 +13,7 @@ import type { DatabaseContext } from '../database/connection.js';
 import type { ShardedBlobStore } from '../storage/blobStore.js';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+export const CLOUD_TRASH_RETENTION_DAYS = 60;
 
 interface TrashedAssetRow {
   id: string;
@@ -20,7 +21,6 @@ interface TrashedAssetRow {
   orig_blob_id: string;
   thumb_blob_id: string;
   trashed_at: string;
-  trash_retention_days: number;
 }
 
 export interface TrashSweepResult {
@@ -35,10 +35,9 @@ export function sweepExpiredTrash(
 ): TrashSweepResult {
   const candidates = dbCtx.db
     .prepare(
-      `SELECT a.id, a.owner_uuid, a.orig_blob_id, a.thumb_blob_id, a.trashed_at, u.trash_retention_days
-       FROM assets a
-       JOIN users u ON u.uuid = a.owner_uuid
-       WHERE a.trashed_at IS NOT NULL`,
+      `SELECT id, owner_uuid, orig_blob_id, thumb_blob_id, trashed_at
+       FROM assets
+       WHERE trashed_at IS NOT NULL`,
     )
     .all() as TrashedAssetRow[];
 
@@ -47,8 +46,7 @@ export function sweepExpiredTrash(
   for (const row of candidates) {
     const trashedMs = Date.parse(row.trashed_at);
     if (Number.isNaN(trashedMs)) continue;
-    const retentionDays =
-      row.trash_retention_days === 60 || row.trash_retention_days === 90 ? row.trash_retention_days : 30;
+    const retentionDays = CLOUD_TRASH_RETENTION_DAYS;
     if (trashedMs + retentionDays * MS_PER_DAY <= nowMs) {
       const bucket = expiredByOwner.get(row.owner_uuid) ?? { retentionDays, rows: [] };
       bucket.rows.push(row);

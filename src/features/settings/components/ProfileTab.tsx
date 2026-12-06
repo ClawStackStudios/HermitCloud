@@ -58,7 +58,6 @@ export function ProfileTab() {
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [avatar, setAvatar] = useState(user?.avatarData ?? '');
-  const [trashRetentionDays, setTrashRetentionDays] = useState<30 | 60 | 90>(user?.trashRetentionDays ?? 30);
   const [isSaving, setIsSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [confirmDownloadOpen, setConfirmDownloadOpen] = useState(false);
@@ -66,8 +65,7 @@ export function ProfileTab() {
   useEffect(() => {
     setDisplayName(user?.displayName ?? '');
     setAvatar(user?.avatarData ?? '');
-    setTrashRetentionDays(user?.trashRetentionDays ?? 30);
-  }, [user?.displayName, user?.avatarData, user?.trashRetentionDays]);
+  }, [user?.displayName, user?.avatarData]);
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -92,7 +90,6 @@ export function ProfileTab() {
       await updateProfile({
         displayName: displayName.trim(),
         avatarData: avatar,
-        trashRetentionDays,
       });
       setStatusMsg({ kind: 'ok', text: 'Profile updated successfully!' });
       window.setTimeout(() => setStatusMsg(null), 3000);
@@ -235,31 +232,21 @@ export function ProfileTab() {
             </div>
           </div>
 
-          {/* Trash Bin Retention Period */}
+          {/* Trash Bin Policy Notice */}
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950/60">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
                   <Trash2 className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-                  Trash Bin Retention Period
+                  Trash Bin Policy (60-Day Cloud / 30-Day Local)
                 </div>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Deleted server copies stay recoverable in Trash before automatic permanent removal. Device photos are never deleted.
+                  Cloud vault copies moved to Trash stay recoverable for <span className="font-semibold text-slate-700 dark:text-slate-200">60 days</span> before automatic permanent purge. Device copies moved to Android System Trash on mobile expire after <span className="font-semibold text-slate-700 dark:text-slate-200">30 days</span>.
                 </p>
               </div>
-              <select
-                value={String(trashRetentionDays)}
-                onChange={(e) => {
-                  const v = Number.parseInt(e.target.value, 10);
-                  if (v === 30 || v === 60 || v === 90) setTrashRetentionDays(v);
-                }}
-                aria-label="Trash bin retention period"
-                className="h-10 shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-900 focus:border-cyan-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              >
-                <option value="30">30 Days (Default)</option>
-                <option value="60">60 Days</option>
-                <option value="90">90 Days</option>
-              </select>
+              <span className="inline-flex h-8 shrink-0 items-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 text-xs font-semibold text-cyan-700 dark:text-cyan-300">
+                60 Days Cloud
+              </span>
             </div>
           </div>
 

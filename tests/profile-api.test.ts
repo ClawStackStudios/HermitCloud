@@ -178,7 +178,7 @@ describe('Owner Profile Persistence & OWASP Boundaries', () => {
     assert.equal(patch60.status, 200);
     assert.equal((await patch60.json()).data.trashRetentionDays, 60);
 
-    // Seed 3 assets: 1 expired in trash (65 days ago), 1 fresh in trash (10 days ago), 1 active library asset
+    // Seed 3 assets: 1 expired in trash (65 days ago), 1 within 60d window (40 days ago), 1 active library asset
     const nowMs = Date.now();
     const DAY = 24 * 60 * 60 * 1000;
     const expiredId = generateUuid();
@@ -226,7 +226,7 @@ describe('Owner Profile Persistence & OWASP Boundaries', () => {
     );
     const createdIso = new Date(nowMs - 70 * DAY).toISOString();
     insert.run(expiredId, ownerUuid, '1'.repeat(64), nowMs, expOrig, expThumb, new Date(nowMs - 65 * DAY).toISOString(), createdIso, createdIso);
-    insert.run(freshTrashId, ownerUuid, '2'.repeat(64), nowMs, freshOrig, freshThumb, new Date(nowMs - 10 * DAY).toISOString(), createdIso, createdIso);
+    insert.run(freshTrashId, ownerUuid, '2'.repeat(64), nowMs, freshOrig, freshThumb, new Date(nowMs - 40 * DAY).toISOString(), createdIso, createdIso);
     insert.run(activeId, ownerUuid, '3'.repeat(64), nowMs, actOrig, actThumb, null, createdIso, createdIso);
 
     const sweep = sweepExpiredTrash(dbCtx, blobStore, nowMs);
