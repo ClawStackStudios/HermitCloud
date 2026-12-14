@@ -275,7 +275,7 @@ export function createUploadsRouter(
         detail: { mediaKind: body.mediaKind, sizeBytes: body.sizeBytes },
       });
 
-      sendOk(res, { duplicate: false, asset: serializeAssetRow(rawRow, 'human') }, 201);
+      sendOk(res, { duplicate: false, asset: serializeAssetRow(rawRow) }, 201);
     } catch (err) {
       handleRouteError(res, err);
     }

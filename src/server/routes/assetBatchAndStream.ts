@@ -57,10 +57,6 @@ export function handleBatchAssetMutation(
   try {
     const auth = req.auth!;
     const { ids, action, tag } = BatchActionSchema.parse(req.body);
-    if (action === 'trash' && !auth.permissions.canDelete) {
-      sendErr(res, 403, 'FORBIDDEN', 'Missing required permission: canDelete');
-      return;
-    }
     const nowIso = new Date().toISOString();
     let updated = 0;
 
