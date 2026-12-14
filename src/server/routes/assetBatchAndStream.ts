@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { DatabaseContext } from '../database/connection.js';
 import type { BlobTier, ShardedBlobStore } from '../storage/blobStore.js';
 import type { FieldCipher } from '../utils/fieldEncryption.js';
-import { handleRouteError, sendErr, sendOk } from '../utils/httpEnvelope.js';
+import { handleRouteError, sendOk } from '../utils/httpEnvelope.js';
 import { prepareRead, prepareWrite } from '../utils/metadataGuard.js';
 
 const BatchActionSchema = z.object({
