@@ -2,11 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   CLAW_KEY_RE,
-  LOBSTER_KEY_RE,
   API_TOKEN_RE,
   generateApiToken,
   generateClawKey,
-  generateLobsterKey,
   generateShareSecret,
   generateUuid,
   sha256Hex,
@@ -43,14 +41,11 @@ import {
 } from '../src/lib/identityFile.js';
 
 describe('ClawKeys & ShellCryption Primitives', () => {
-  it('mints canonical hu-, lb-, and api- prefixed keys', () => {
+  it('mints canonical hu- and api- prefixed keys', () => {
     const hu = generateClawKey();
-    const lb = generateLobsterKey();
     const api = generateApiToken();
     assert.match(hu, CLAW_KEY_RE);
     assert.equal(hu.length, 67);
-    assert.match(lb, LOBSTER_KEY_RE);
-    assert.equal(lb.length, 67);
     assert.match(api, API_TOKEN_RE);
     assert.equal(api.length, 36);
   });
@@ -179,7 +174,7 @@ describe('Identity File JSON Contract', () => {
 
     // Reject lb- token in human identity file
     assert.throws(
-      () => parseIdentityFileText(JSON.stringify({ username: 'bot', uuid: '1', token: generateLobsterKey() })),
+      () => parseIdentityFileText(JSON.stringify({ username: 'bot', uuid: '1', token: `lb-${'a'.repeat(64)}` })),
       IdentityFileError,
     );
 

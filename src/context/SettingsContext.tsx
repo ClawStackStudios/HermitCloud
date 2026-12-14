@@ -2,13 +2,13 @@
  * Scoped Settings Tab & Timeline Appearance Preferences (`SettingsContext.tsx`)
  *
  * Syncs the active tab between the dual-mode Settings Sidebar and SettingsPage:
- * strictly scoped to `'profile' | 'appearance' | 'agents'` (zero Import/Export).
+ * strictly scoped to `'profile' | 'appearance'` (zero Import/Export).
  * Also stores real HermitCloud visual preferences consumed by PhotosTimelinePage.
  */
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
-export type SettingsTab = 'profile' | 'appearance' | 'agents';
+export type SettingsTab = 'profile' | 'appearance';
 export type TimelineZoomPref = 'days' | 'months' | 'years';
 
 export interface AppearancePrefs {
@@ -34,7 +34,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 function readSavedTab(): SettingsTab {
   try {
     const raw = sessionStorage.getItem(TAB_STORAGE_KEY);
-    if (raw === 'profile' || raw === 'appearance' || raw === 'agents') return raw;
+    if (raw === 'profile' || raw === 'appearance') return raw;
   } catch {
     // Ignore storage restriction
   }

@@ -7,7 +7,6 @@
  */
 
 import {
-  Bot,
   CalendarDays,
   CheckCircle2,
   Container,
@@ -145,9 +144,8 @@ export function LandingPage() {
             Old-school chronological photo storage (
             <code className="text-slate-900 dark:text-slate-200">Year → Month → Day</code>) powered by client-side{' '}
             <strong className="text-slate-900 dark:text-slate-200">ShellCryption©™</strong>. No Python ML daemons
-            scanning faces, no Postgres bloat — one Docker container, encrypted chunks on disk, and optional{' '}
-            <code className="text-amber-600 dark:text-amber-300">lb-</code> LobsterKeys when you want agents to curate
-            albums.
+            scanning faces, no Postgres bloat, and zero third-party agent keys — just one Docker container with encrypted
+            chunks on disk.
           </p>
 
           {regStatus?.inviteValid && (
@@ -233,9 +231,9 @@ export function LandingPage() {
               body: 'No facial biometrics, no CLIP embeddings, no GPU RAM burn. "On This Day" memories and camera/tag discovery run on pure deterministic calendar math.',
             },
             {
-              icon: Bot,
-              title: 'Scoped lb- LobsterKeys',
-              body: 'Invite autonomous agents to organize Layer-2 albums and tags without exposing a single pixel, GPS coordinate, or FEK. Never mint one if you do not want agents.',
+              icon: Lock,
+              title: 'HC-META & 60-Day Trash',
+              body: 'Searchable filenames, tags, and albums are Layer-2 AES-GCM encrypted on disk, while deleted items stay recoverable in Cloud Trash for 60 days.',
             },
             {
               icon: Share2,
@@ -275,13 +273,6 @@ export function LandingPage() {
                   <code className="text-cyan-700 dark:text-cyan-300">hu-</code> <strong>ClawKey</strong>: 67-char root
                   identity + HKDF seed. Downloaded once as JSON; server stores only{' '}
                   <code className="text-slate-900 dark:text-slate-200">SHA-256(hu-)</code>.
-                </span>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                <span>
-                  <code className="text-amber-600 dark:text-amber-300">lb-</code> <strong>LobsterKey</strong>:
-                  Revocable, rate-limited agent credential scoped strictly to Layer-2 album & tag curation.
                 </span>
               </div>
               <div className="flex items-start gap-2.5">

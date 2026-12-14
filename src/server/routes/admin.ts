@@ -106,8 +106,7 @@ export function createAdminRouter(
           COALESCE(a.asset_count, 0) AS asset_count,
           COALESCE(a.bytes_used, 0) AS bytes_used,
           COALESCE(a.trashed_count, 0) AS trashed_count,
-          COALESCE(al.album_count, 0) AS album_count,
-          COALESCE(lk.lobster_key_count, 0) AS lobster_key_count
+          COALESCE(al.album_count, 0) AS album_count
         FROM users u
         LEFT JOIN (
           SELECT
@@ -121,9 +120,6 @@ export function createAdminRouter(
         LEFT JOIN (
           SELECT owner_uuid, COUNT(*) AS album_count FROM albums GROUP BY owner_uuid
         ) al ON al.owner_uuid = u.uuid
-        LEFT JOIN (
-          SELECT owner_uuid, COUNT(*) AS lobster_key_count FROM lobster_keys WHERE revoked_at IS NULL GROUP BY owner_uuid
-        ) lk ON lk.owner_uuid = u.uuid
         ORDER BY u.created_at ASC
         `,
       )
@@ -136,7 +132,6 @@ export function createAdminRouter(
       bytes_used: number;
       trashed_count: number;
       album_count: number;
-      lobster_key_count: number;
     }>;
 
     const users = rows.map((row) => ({
@@ -148,7 +143,6 @@ export function createAdminRouter(
       bytesUsed: row.bytes_used,
       trashedCount: row.trashed_count,
       albumCount: row.album_count,
-      lobsterKeyCount: row.lobster_key_count,
     }));
 
     const totalAssets = users.reduce((acc, u) => acc + u.assetCount, 0);

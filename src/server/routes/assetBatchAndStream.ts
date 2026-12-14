@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { DatabaseContext } from '../database/connection.js';
 import type { BlobTier, ShardedBlobStore } from '../storage/blobStore.js';
 import type { FieldCipher } from '../utils/fieldEncryption.js';
-import { handleRouteError, sendErr, sendOk } from '../utils/httpEnvelope.js';
+import { handleRouteError, sendOk } from '../utils/httpEnvelope.js';
 import { prepareRead, prepareWrite } from '../utils/metadataGuard.js';
 
 const BatchActionSchema = z.object({
@@ -57,10 +57,6 @@ export function handleBatchAssetMutation(
   try {
     const auth = req.auth!;
     const { ids, action, tag } = BatchActionSchema.parse(req.body);
-    if (action === 'trash' && !auth.permissions.canDelete) {
-      sendErr(res, 403, 'FORBIDDEN', 'Missing required permission: canDelete');
-      return;
-    }
     const nowIso = new Date().toISOString();
     let updated = 0;
 
@@ -110,7 +106,7 @@ export function handleBatchAssetMutation(
     batchTx();
     dbCtx.logAudit({
       ownerUuid: auth.ownerUuid,
-      actorType: auth.actorType,
+      actorType: 'human',
       actorLabel: auth.actorLabel,
       action: `ASSETS_BATCH_${action.toUpperCase()}`,
       ipAddress: req.ip,

@@ -45,7 +45,7 @@ export function createAssetsRouter(
   const router = Router();
   router.use(authMw.requireAuth);
 
-  router.get('/', authMw.requirePermission('canRead'), (req, res) => {
+  router.get('/', (req, res) => {
     const auth = req.auth!;
     const view = String(req.query.view ?? 'library');
     const conditions: string[] = ['a.owner_uuid = ?'];
@@ -96,7 +96,7 @@ export function createAssetsRouter(
       .all(...params) as Array<Record<string, unknown>>;
 
     const decrypted = prepareReadAll('assets', rawRows, fieldCipher);
-    let serialized = decrypted.map((r) => serializeAssetRow(r, auth.actorType));
+    let serialized = decrypted.map((r) => serializeAssetRow(r));
 
     const filterTag = typeof req.query.tag === 'string' ? req.query.tag.trim().toLowerCase() : '';
     const filterCamera = typeof req.query.camera === 'string' ? req.query.camera.trim().toLowerCase() : '';
@@ -120,15 +120,15 @@ export function createAssetsRouter(
     sendOk(res, { assets: serialized });
   });
 
-  router.post('/batch', authMw.requirePermission('canEdit'), (req, res) =>
+  router.post('/batch', (req, res) =>
     handleBatchAssetMutation(req, res, dbCtx, fieldCipher),
   );
 
-  router.delete('/trash/empty', authMw.requireHuman, (req, res) =>
+  router.delete('/trash/empty', (req, res) =>
     handleEmptyTrash(req, res, dbCtx, blobStore),
   );
 
-  router.get('/:id/thumb', authMw.requireHuman, (req, res) => {
+  router.get('/:id/thumb', (req, res) => {
     try {
       const row = dbCtx.db
         .prepare('SELECT thumb_blob_id FROM assets WHERE id = ? AND owner_uuid = ?')
@@ -143,7 +143,7 @@ export function createAssetsRouter(
     }
   });
 
-  router.get('/:id/original', authMw.requireHuman, (req, res) => {
+  router.get('/:id/original', (req, res) => {
     try {
       const row = dbCtx.db
         .prepare('SELECT orig_blob_id FROM assets WHERE id = ? AND owner_uuid = ?')
@@ -158,7 +158,7 @@ export function createAssetsRouter(
     }
   });
 
-  router.get('/:id', authMw.requirePermission('canRead'), (req, res) => {
+  router.get('/:id', (req, res) => {
     const auth = req.auth!;
     const raw = dbCtx.db
       .prepare('SELECT * FROM assets WHERE id = ? AND owner_uuid = ?')
@@ -168,17 +168,13 @@ export function createAssetsRouter(
       return;
     }
     const dec = prepareRead('assets', raw, fieldCipher);
-    sendOk(res, { asset: serializeAssetRow(dec, auth.actorType) });
+    sendOk(res, { asset: serializeAssetRow(dec) });
   });
 
-  router.patch('/:id', authMw.requirePermission('canEdit'), (req, res) => {
+  router.patch('/:id', (req, res) => {
     try {
       const auth = req.auth!;
       const body = PatchAssetSchema.parse(req.body);
-      if (body.privateExif !== undefined && auth.actorType !== 'human') {
-        sendErr(res, 403, 'HUMAN_ONLY', 'Only human sessions may update Layer-1 privateExif envelopes');
-        return;
-      }
 
       const existing = dbCtx.db
         .prepare('SELECT * FROM assets WHERE id = ? AND owner_uuid = ?')
@@ -256,13 +252,13 @@ export function createAssetsRouter(
         .get(req.params.id, auth.ownerUuid) as Record<string, unknown>;
       const updatedDec = prepareRead('assets', updatedRaw, fieldCipher);
 
-      sendOk(res, { asset: serializeAssetRow(updatedDec, auth.actorType) });
+      sendOk(res, { asset: serializeAssetRow(updatedDec) });
     } catch (err) {
       handleRouteError(res, err);
     }
   });
 
-  router.delete('/:id', authMw.requirePermission('canDelete'), (req, res) => {
+  router.delete('/:id', (req, res) => {
     const auth = req.auth!;
     const permanent = req.query.permanent === 'true';
 
@@ -278,10 +274,6 @@ export function createAssetsRouter(
     }
 
     if (permanent) {
-      if (auth.actorType !== 'human') {
-        sendErr(res, 403, 'HUMAN_ONLY', 'Permanent destruction requires a human ClawKey session');
-        return;
-      }
       dbCtx.db.prepare('DELETE FROM assets WHERE id = ? AND owner_uuid = ?').run(row.id, auth.ownerUuid);
       blobStore.deleteBlobIfExists('thumbs', row.thumb_blob_id);
       blobStore.deleteBlobIfExists('originals', row.orig_blob_id);
@@ -305,7 +297,7 @@ export function createAssetsRouter(
 
     dbCtx.logAudit({
       ownerUuid: auth.ownerUuid,
-      actorType: auth.actorType,
+      actorType: 'human',
       actorLabel: auth.actorLabel,
       action: 'ASSET_MOVED_TO_TRASH',
       targetId: row.id,

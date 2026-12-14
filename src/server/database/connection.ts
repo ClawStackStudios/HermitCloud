@@ -12,7 +12,7 @@ import { generateUuid } from '../../lib/crypto/keyGen.js';
 
 export interface AuditEntryInput {
   ownerUuid?: string | null;
-  actorType: 'human' | 'agent' | 'public' | 'system';
+  actorType: 'human' | 'public' | 'system';
   actorLabel?: string;
   action: string;
   targetId?: string | null;

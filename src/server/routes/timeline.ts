@@ -33,10 +33,7 @@ export interface YearBucket {
   months: MonthBucket[];
 }
 
-export function serializeAssetRow(
-  row: Record<string, unknown>,
-  actorType: 'human' | 'agent',
-): Record<string, unknown> {
+export function serializeAssetRow(row: Record<string, unknown>): Record<string, unknown> {
   let tags: string[] = [];
   if (typeof row.tags === 'string') {
     try {
@@ -67,11 +64,10 @@ export function serializeAssetRow(
     trashedAt: row.trashed_at ? String(row.trashed_at) : null,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
-    // Layer 1 Zero-Knowledge envelopes & blob IDs withheld from Layer-2 LobsterKey agents
-    origBlobId: actorType === 'human' ? String(row.orig_blob_id) : null,
-    thumbBlobId: actorType === 'human' ? String(row.thumb_blob_id) : null,
-    wrappedFek: actorType === 'human' ? String(row.wrapped_fek) : null,
-    privateExif: actorType === 'human' ? String(row.private_exif) : null,
+    origBlobId: String(row.orig_blob_id),
+    thumbBlobId: String(row.thumb_blob_id),
+    wrappedFek: String(row.wrapped_fek),
+    privateExif: String(row.private_exif),
   };
 }
 
@@ -81,7 +77,7 @@ export function createTimelineRouter(
   fieldCipher: FieldCipher | null,
 ): Router {
   const router = Router();
-  router.use(authMw.requireAuth, authMw.requirePermission('canRead'));
+  router.use(authMw.requireAuth);
 
   router.get('/hierarchy', (req, res) => {
     const ownerUuid = req.auth!.ownerUuid;
@@ -164,7 +160,7 @@ export function createTimelineRouter(
     sendOk(res, {
       month,
       day,
-      assets: decrypted.map((r) => serializeAssetRow(r, auth.actorType)),
+      assets: decrypted.map((r) => serializeAssetRow(r)),
     });
   });
 

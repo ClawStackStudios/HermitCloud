@@ -3,7 +3,7 @@
  *
  * Transposed from ClawChives & PinchPad:
  * - Photos Mode: chronological vault navigation with live item count badges
- * - Settings Mode: strictly scoped 3-tab navigation (`Profile`, `Appearance`, `Lobster Keys`)
+ * - Settings Mode: strictly scoped 2-tab navigation (`Profile`, `Appearance`)
  */
 
 import {
@@ -14,7 +14,6 @@ import {
   Image as ImageIcon,
   Palette,
   Share2,
-  Shield,
   Trash2,
   User,
 } from 'lucide-react';
@@ -33,7 +32,6 @@ interface SidebarNavProps {
 const SETTINGS_ITEMS: Array<{ id: SettingsTab; label: string; icon: typeof User }> = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'appearance', label: 'Appearance', icon: Palette },
-  { id: 'agents', label: 'Lobster Keys', icon: Shield },
 ];
 
 export function SidebarNav({
@@ -51,7 +49,6 @@ export function SidebarNav({
         </div>
         {SETTINGS_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeSettingsTab === id;
-          const isAgentTab = id === 'agents';
           return (
             <button
               key={id}
@@ -62,9 +59,7 @@ export function SidebarNav({
               }}
               className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-all ${
                 isActive
-                  ? isAgentTab
-                    ? 'bg-amber-100 text-amber-900 shadow-sm dark:bg-amber-900/30 dark:text-amber-300'
-                    : 'bg-cyan-100 text-cyan-900 shadow-sm dark:bg-cyan-900/30 dark:text-cyan-300'
+                  ? 'bg-cyan-100 text-cyan-900 shadow-sm dark:bg-cyan-900/30 dark:text-cyan-300'
                   : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >

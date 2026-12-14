@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import Database from 'better-sqlite3';
 import {
   computeDedupHmacBuffer,
   decryptPrivateMeta,
@@ -285,80 +286,100 @@ describe('HermitCloud Carapace API Vertical Slice', () => {
     assert.deepEqual(decryptedOrig, plainOrig);
   });
 
-  it('scopes lb- LobsterKeys strictly to Layer 2 curation and kills sessions immediately on revoke', async () => {
+  it('decommissions lb- LobsterKeys, upgrades 0001..0004 DBs cleanly through 0005, and supports human album curation', async () => {
     const humanAuth = { Authorization: `Bearer ${humanToken}`, 'Content-Type': 'application/json' };
-    const mintRes = await fetch(`${baseUrl}/api/agent-keys`, {
-      method: 'POST',
-      headers: humanAuth,
-      body: JSON.stringify({
-        name: 'CuratorLobster',
-        permissions: { canRead: true, canWrite: true, canEdit: true, canDelete: false },
-      }),
-    });
-    assert.equal(mintRes.status, 201);
-    const { id: lkId, plaintextKey: lbKey } = (await mintRes.json()).data;
+
+    // 1. /api/agent-keys is completely unmounted (404) and lb- keys are rejected at /api/auth/token (401)
+    const goneRes = await fetch(`${baseUrl}/api/agent-keys`, { headers: humanAuth });
+    assert.equal(goneRes.status, 404);
 
     const lbTokenRes = await fetch(`${baseUrl}/api/auth/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keyHash: await sha256Hex(lbKey) }),
+      body: JSON.stringify({ keyHash: await sha256Hex(`lb-${'a'.repeat(64)}`) }),
     });
-    assert.equal(lbTokenRes.status, 200);
-    const agentToken = (await lbTokenRes.json()).data.token as string;
-    const agentAuth = { Authorization: `Bearer ${agentToken}`, 'Content-Type': 'application/json' };
+    assert.equal(lbTokenRes.status, 401);
 
-    // Agent can list Layer 2 metadata, while Layer 1 envelopes are stripped to null
-    const listJson = await (await fetch(`${baseUrl}/api/assets?year=2025`, { headers: agentAuth })).json();
-    assert.equal(listJson.data.assets.length, 1);
-    assert.equal(listJson.data.assets[0].fileName, 'R0004210.JPG');
-    assert.equal(listJson.data.assets[0].cameraLabel, 'Ricoh GR IIIx');
-    assert.equal(listJson.data.assets[0].wrappedFek, null);
-    assert.equal(listJson.data.assets[0].privateExif, null);
-
-    // Agent CANNOT download ciphertext pixels or mint new keys
-    const blobTry = await fetch(`${baseUrl}/api/assets/${uploadedAssetId}/original`, { headers: agentAuth });
-    assert.equal(blobTry.status, 403);
-    const mintTry = await fetch(`${baseUrl}/api/agent-keys`, { headers: agentAuth });
-    assert.equal(mintTry.status, 403);
-
-    // Agent CAN create an album and batch-tag assets over Layer 2!
+    // 2. Human owner can create an album and batch-tag assets
     const albumRes = await fetch(`${baseUrl}/api/albums`, {
       method: 'POST',
-      headers: agentAuth,
+      headers: humanAuth,
       body: JSON.stringify({
         title: '2025 Ricoh Selects',
-        description: 'Curated by CuratorLobster',
+        description: 'Human-curated collection',
         assetIds: [uploadedAssetId],
       }),
     });
     assert.equal(albumRes.status, 201);
     const albumJson = await albumRes.json();
-    assert.equal(albumJson.data.album.createdByActor, 'agent:CuratorLobster');
+    assert.ok(String(albumJson.data.album.createdByActor).startsWith('human:'));
 
     const batchTagRes = await fetch(`${baseUrl}/api/assets/batch`, {
       method: 'POST',
-      headers: agentAuth,
+      headers: humanAuth,
       body: JSON.stringify({ ids: [uploadedAssetId], action: 'addTag', tag: 'curated' }),
     });
     assert.equal(batchTagRes.status, 200);
 
-    // Agent lacks canDelete -> batch trash rejected with 403
-    const trashTry = await fetch(`${baseUrl}/api/assets/batch`, {
-      method: 'POST',
-      headers: agentAuth,
-      body: JSON.stringify({ ids: [uploadedAssetId], action: 'trash' }),
-    });
-    assert.equal(trashTry.status, 403);
+    // 3. Legacy 0001..0004 SQLite database with lobster_keys & agent api_tokens upgrades cleanly through 0005
+    const upgradeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-upgrade-0005-'));
+    try {
+      const preDb = new Database(path.join(upgradeDir, 'db.sqlite'));
+      preDb.pragma('foreign_keys = ON');
+      preDb.exec(`CREATE TABLE IF NOT EXISTS _hc_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL);`);
 
-    // Revoking LobsterKey immediately invalidates agent's active bearer token
-    const revRes = await fetch(`${baseUrl}/api/agent-keys/${lkId}/revoke`, {
-      method: 'PATCH',
-      headers: humanAuth,
-    });
-    assert.equal(revRes.status, 200);
+      const migrationsDir = path.resolve(process.cwd(), 'migrations');
+      const preFiles = fs
+        .readdirSync(migrationsDir)
+        .filter((f) => f.endsWith('.up.sql') && f < '0005_')
+        .sort();
+      for (const file of preFiles) {
+        preDb.exec(fs.readFileSync(path.join(migrationsDir, file), 'utf8'));
+        preDb.prepare('INSERT INTO _hc_migrations (name, applied_at) VALUES (?, ?)').run(file, '2026-01-01T00:00:00.000Z');
+      }
 
-    const afterRevoke = await fetch(`${baseUrl}/api/assets`, { headers: agentAuth });
-    assert.equal(afterRevoke.status, 401);
+      const legacyUser = generateUuid();
+      const legacyLk = generateUuid();
+      preDb
+        .prepare('INSERT INTO users (uuid, username, key_hash, quota_bytes, created_at) VALUES (?, ?, ?, ?, ?)')
+        .run(legacyUser, 'legacy_owner', 'a'.repeat(64), 1024, '2026-01-01T00:00:00.000Z');
+      preDb
+        .prepare(
+          'INSERT INTO lobster_keys (id, owner_uuid, name, key_hash, key_fingerprint, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run(legacyLk, legacyUser, 'OldBot', 'b'.repeat(64), 'deadbeef', '2026-01-01T00:00:00.000Z');
+      preDb
+        .prepare(
+          'INSERT INTO api_tokens (token_hash, owner_uuid, actor_type, lobster_key_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run('c'.repeat(64), legacyUser, 'human', null, '2026-01-01T00:00:00.000Z', '2099-01-01T00:00:00.000Z');
+      preDb
+        .prepare(
+          'INSERT INTO api_tokens (token_hash, owner_uuid, actor_type, lobster_key_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .run('d'.repeat(64), legacyUser, 'agent', legacyLk, '2026-01-01T00:00:00.000Z', '2099-01-01T00:00:00.000Z');
+      preDb.close();
+
+      const upgraded = openDatabases(upgradeDir, migrationsDir);
+      try {
+        const lkTable = upgraded.db
+          .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'lobster_keys'")
+          .get();
+        assert.equal(lkTable, undefined);
+
+        const remainingTokens = upgraded.db.prepare('SELECT token_hash FROM api_tokens').all() as Array<{
+          token_hash: string;
+        }>;
+        assert.deepEqual(
+          remainingTokens.map((t) => t.token_hash),
+          ['c'.repeat(64)],
+        );
+      } finally {
+        upgraded.close();
+      }
+    } finally {
+      fs.rmSync(upgradeDir, { recursive: true, force: true });
+    }
   });
 
   it('serves zero-knowledge fragment-key share links with GPS stripped, revokes cleanly, and purges Trash from disk', async () => {

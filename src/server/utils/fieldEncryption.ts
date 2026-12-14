@@ -1,7 +1,7 @@
 /**
  * Layer 2 Per-Row Metadata Encryption (`HC-META`)
  *
- * Encrypts server-searchable / LobsterKey-organizable metadata columns
+ * Encrypts server-searchable metadata columns with `HC-META` so offline SQLite copies reveal zero plaintext.
  * (`file_name`, `mime_type`, `camera_label`, `tags`, `title`, `description`)
  * at rest in SQLite using AES-256-GCM derived from `DB_ENCRYPTION_KEY`.
  *

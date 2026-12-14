@@ -45,7 +45,7 @@ export function createSharesRouters(
   fieldCipher: FieldCipher | null,
 ): { ownerRouter: Router; publicRouter: Router } {
   const ownerRouter = Router();
-  ownerRouter.use(authMw.requireAuth, authMw.requireHuman);
+  ownerRouter.use(authMw.requireAuth);
 
   // Reserve a token prior to client-side ShareKey derivation (salt = token)
   ownerRouter.post('/reserve-token', (_req, res) => {
