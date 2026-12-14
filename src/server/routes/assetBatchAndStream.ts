@@ -110,7 +110,7 @@ export function handleBatchAssetMutation(
     batchTx();
     dbCtx.logAudit({
       ownerUuid: auth.ownerUuid,
-      actorType: auth.actorType,
+      actorType: 'human',
       actorLabel: auth.actorLabel,
       action: `ASSETS_BATCH_${action.toUpperCase()}`,
       ipAddress: req.ip,

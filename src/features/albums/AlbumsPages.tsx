@@ -48,8 +48,7 @@ export function AlbumsListPage() {
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Albums</h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Virtual collections curated by you or scoped <code className="text-amber-600 dark:text-amber-300">lb-</code>{' '}
-            LobsterKeys.
+            Virtual collections curated by you with zero-knowledge Layer-2 metadata.
           </p>
         </div>
         <button
@@ -67,9 +66,7 @@ export function AlbumsListPage() {
           <FolderHeart className="h-10 w-10 text-cyan-600 dark:text-cyan-400" />
           <h2 className="mt-4 font-display text-lg font-semibold text-slate-900 dark:text-white">No Albums Yet</h2>
           <p className="mt-1.5 max-w-md text-xs text-slate-500 dark:text-slate-400">
-            Create an album manually or hand an agent a{' '}
-            <code className="text-amber-600 dark:text-amber-300">canWrite</code> LobsterKey to group trips and cameras
-            automatically.
+            Create a virtual album to group trips, cameras, and favorite moments without duplicating encrypted files.
           </p>
         </div>
       ) : (

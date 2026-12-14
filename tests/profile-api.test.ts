@@ -117,7 +117,7 @@ describe('Owner Profile Persistence & OWASP Boundaries', () => {
     assert.equal(me.avatarData, TINY_PNG_DATA_URL);
   });
 
-  it('rejects SVG data URLs (stored XSS guard) and blocks lb- LobsterKeys from editing profile', async () => {
+  it('rejects SVG data URLs (stored XSS guard) and returns 404 for removed /api/agent-keys', async () => {
     const humanHeaders = { Authorization: `Bearer ${humanToken}`, 'Content-Type': 'application/json' };
 
     const svgRes = await fetch(`${baseUrl}/api/auth/profile`, {
@@ -127,31 +127,8 @@ describe('Owner Profile Persistence & OWASP Boundaries', () => {
     });
     assert.equal(svgRes.status, 400);
 
-    // Mint an lb- key and confirm it receives 403 on PATCH /api/auth/profile
-    const mintRes = await fetch(`${baseUrl}/api/agent-keys`, {
-      method: 'POST',
-      headers: humanHeaders,
-      body: JSON.stringify({
-        name: 'ProfileProbeBot',
-        permissions: { canRead: true, canWrite: true, canEdit: true, canDelete: false },
-      }),
-    });
-    assert.equal(mintRes.status, 201);
-    const lbKey = (await mintRes.json()).data.plaintextKey as string;
-
-    const lbTok = await fetch(`${baseUrl}/api/auth/token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keyHash: await sha256Hex(lbKey) }),
-    });
-    const agentToken = (await lbTok.json()).data.token as string;
-
-    const agentPatch = await fetch(`${baseUrl}/api/auth/profile`, {
-      method: 'PATCH',
-      headers: { Authorization: `Bearer ${agentToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ displayName: 'Hijacked' }),
-    });
-    assert.equal(agentPatch.status, 403);
+    const goneRes = await fetch(`${baseUrl}/api/agent-keys`, { headers: humanHeaders });
+    assert.equal(goneRes.status, 404);
   });
 
   it('persists trashRetentionDays (30/60/90), rejects invalid values, and sweeps only expired trashed assets', async () => {

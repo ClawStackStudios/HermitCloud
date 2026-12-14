@@ -69,22 +69,16 @@ export function createAuthRouter(
   fieldCipher: FieldCipher | null = null,
 ): Router {
   const router = Router();
-  const { requireAuth, requireHuman } = authMw;
+  const { requireAuth } = authMw;
 
   const insertUserStmt = dbCtx.db.prepare(`
     INSERT INTO users (uuid, username, key_hash, quota_bytes, display_name, created_at)
     VALUES (?, ?, ?, ?, ?, ?)
   `);
   const allUsersStmt = dbCtx.db.prepare('SELECT uuid, username, key_hash, quota_bytes, created_at FROM users');
-  const allAgentKeysStmt = dbCtx.db.prepare(`
-    SELECT lk.*, u.username AS owner_username
-    FROM lobster_keys lk
-    JOIN users u ON u.uuid = lk.owner_uuid
-    WHERE lk.revoked_at IS NULL
-  `);
   const insertTokenStmt = dbCtx.db.prepare(`
-    INSERT INTO api_tokens (token_hash, owner_uuid, actor_type, lobster_key_id, created_at, expires_at)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO api_tokens (token_hash, owner_uuid, created_at, expires_at)
+    VALUES (?, ?, ?, ?)
   `);
   const deleteTokenStmt = dbCtx.db.prepare('DELETE FROM api_tokens WHERE token_hash = ?');
   const purgeExpiredTokensStmt = dbCtx.db.prepare('DELETE FROM api_tokens WHERE expires_at <= ?');
@@ -215,7 +209,7 @@ export function createAuthRouter(
       const nowIso = now.toISOString();
       purgeExpiredTokensStmt.run(nowIso);
 
-      // Constant-time scan across human owners first
+      // Constant-time scan across human owners
       const users = allUsersStmt.all() as Array<{
         uuid: string;
         username: string;
@@ -228,7 +222,7 @@ export function createAuthRouter(
         const rawToken = generateApiToken();
         const tokenHash = sha256NodeHex(rawToken);
         const expiresAt = new Date(now.getTime() + config.tokenTtlMs).toISOString();
-        insertTokenStmt.run(tokenHash, matchedHuman.uuid, 'human', null, nowIso, expiresAt);
+        insertTokenStmt.run(tokenHash, matchedHuman.uuid, nowIso, expiresAt);
 
         dbCtx.logAudit({
           ownerUuid: matchedHuman.uuid,
@@ -241,61 +235,10 @@ export function createAuthRouter(
         sendOk(res, {
           token: rawToken,
           expiresAt,
-          actorType: 'human' as const,
           user: {
             uuid: matchedHuman.uuid,
             username: matchedHuman.username,
             quotaBytes: matchedHuman.quota_bytes,
-          },
-          permissions: {
-            canRead: true,
-            canWrite: true,
-            canEdit: true,
-            canDelete: true,
-          },
-        });
-        return;
-      }
-
-      // Constant-time scan across active LobsterKeys
-      const agentKeys = allAgentKeysStmt.all() as Array<Record<string, unknown>>;
-      const matchedAgent = agentKeys.find((lk) => constantTimeHexEqual(String(lk.key_hash), keyHash));
-
-      if (matchedAgent) {
-        if (typeof matchedAgent.expires_at === 'string' && matchedAgent.expires_at <= nowIso) {
-          sendErr(res, 401, 'KEY_EXPIRED', 'LobsterKey has expired');
-          return;
-        }
-        const rawToken = generateApiToken();
-        const tokenHash = sha256NodeHex(rawToken);
-        const expiresAt = new Date(now.getTime() + config.tokenTtlMs).toISOString();
-        const ownerUuid = String(matchedAgent.owner_uuid);
-        const lkId = String(matchedAgent.id);
-
-        insertTokenStmt.run(tokenHash, ownerUuid, 'agent', lkId, nowIso, expiresAt);
-        dbCtx.logAudit({
-          ownerUuid,
-          actorType: 'agent',
-          actorLabel: `agent:${String(matchedAgent.name)}`,
-          action: 'AUTH_AGENT_SESSION_ISSUED',
-          targetId: lkId,
-          ipAddress: req.ip,
-        });
-
-        sendOk(res, {
-          token: rawToken,
-          expiresAt,
-          actorType: 'agent' as const,
-          agentName: String(matchedAgent.name),
-          user: {
-            uuid: ownerUuid,
-            username: String(matchedAgent.owner_username),
-          },
-          permissions: {
-            canRead: Boolean(matchedAgent.can_read),
-            canWrite: Boolean(matchedAgent.can_write),
-            canEdit: Boolean(matchedAgent.can_edit),
-            canDelete: Boolean(matchedAgent.can_delete),
           },
         });
         return;
@@ -306,7 +249,7 @@ export function createAuthRouter(
         action: 'AUTH_TOKEN_FAILED',
         ipAddress: req.ip,
       });
-      sendErr(res, 401, 'INVALID_CREDENTIALS', 'Unrecognized ClawKey or LobsterKey hash');
+      sendErr(res, 401, 'INVALID_CREDENTIALS', 'Unrecognized ClawKey hash');
     } catch (err) {
       handleRouteError(res, err);
     }
@@ -336,16 +279,14 @@ export function createAuthRouter(
       displayName: userRow?.display_name ?? '',
       avatarData: userRow?.avatar_data ?? '',
       trashRetentionDays: userRow?.trash_retention_days ?? 30,
-      actorType: auth.actorType,
       actorLabel: auth.actorLabel,
-      permissions: auth.permissions,
       usedBytes: usageRow.usedBytes,
       quotaBytes: userRow?.quota_bytes ?? config.libraryQuotaBytes,
       createdAt: userRow?.created_at,
     });
   });
 
-  router.patch('/profile', requireAuth, requireHuman, (req, res) => {
+  router.patch('/profile', requireAuth, (req, res) => {
     try {
       const auth = req.auth!;
       const body = ProfileUpdateSchema.parse(req.body);
@@ -404,7 +345,7 @@ export function createAuthRouter(
     deleteTokenStmt.run(auth.tokenHash);
     dbCtx.logAudit({
       ownerUuid: auth.ownerUuid,
-      actorType: auth.actorType,
+      actorType: 'human',
       actorLabel: auth.actorLabel,
       action: 'AUTH_SESSION_LOGOUT',
       ipAddress: req.ip,

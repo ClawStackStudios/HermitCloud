@@ -79,23 +79,6 @@ export interface ShareRecord {
   createdAt: string;
 }
 
-export interface LobsterKeyRecord {
-  id: string;
-  name: string;
-  keyFingerprint: string;
-  permissions: {
-    canRead: boolean;
-    canWrite: boolean;
-    canEdit: boolean;
-    canDelete: boolean;
-  };
-  rateLimitPerMin: number;
-  lastUsedAt: string | null;
-  expiresAt: string | null;
-  revokedAt: string | null;
-  createdAt: string;
-}
-
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -199,9 +182,7 @@ export const restApi = {
     requestJson<{
       token: string;
       expiresAt: string;
-      actorType: 'human' | 'agent';
       user: { uuid: string; username: string; quotaBytes?: number };
-      permissions: { canRead: boolean; canWrite: boolean; canEdit: boolean; canDelete: boolean };
     }>('/api/auth/token', { method: 'POST', body: JSON.stringify({ keyHash }) }, false),
   getMe: () =>
     requestJson<{
@@ -210,7 +191,6 @@ export const restApi = {
       displayName: string;
       avatarData: string;
       trashRetentionDays: 30 | 60 | 90;
-      actorType: 'human' | 'agent';
       usedBytes: number;
       quotaBytes: number;
       createdAt?: string;
@@ -345,18 +325,4 @@ export const restApi = {
         shareSanitizedMeta: string;
       }>;
     }>(`/api/public/shares/${token}`, {}, false),
-
-  listAgentKeys: () => requestJson<LobsterKeyRecord[]>('/api/agent-keys'),
-  mintAgentKey: (payload: {
-    name: string;
-    permissions: { canRead: boolean; canWrite: boolean; canEdit: boolean; canDelete: boolean };
-    rateLimitPerMin?: number;
-    expiresInDays?: number | null;
-  }) =>
-    requestJson<LobsterKeyRecord & { plaintextKey: string }>('/api/agent-keys', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  revokeAgentKey: (id: string) => requestJson<{ id: string; revokedAt: string }>(`/api/agent-keys/${id}/revoke`, { method: 'PATCH' }),
-  deleteAgentKey: (id: string) => requestJson<{ deleted: boolean }>(`/api/agent-keys/${id}`, { method: 'DELETE' }),
 };

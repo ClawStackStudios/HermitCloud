@@ -85,7 +85,6 @@ export function SuperLobsterAudit() {
             <option value="">All Actors</option>
             <option value="system">System / SuperLobster</option>
             <option value="human">hu- Humans</option>
-            <option value="agent">lb- Agents</option>
             <option value="public">Public</option>
           </select>
 

@@ -147,12 +147,11 @@ export function ExplorePage() {
 
           <section>
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Tags (Human & Agent Curated)
+              Tags
             </h2>
             {!facets?.tags.length ? (
               <p className="text-xs text-slate-500">
-                Add tags inside the Lightbox inspector or via a scoped{' '}
-                <code className="text-amber-600 dark:text-amber-300">lb-</code> LobsterKey agent.
+                Add tags inside the Lightbox inspector or via batch selection in your timeline.
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">

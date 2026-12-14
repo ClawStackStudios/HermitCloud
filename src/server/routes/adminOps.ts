@@ -64,14 +64,12 @@ export function createAdminOpsRouter(
           (SELECT COUNT(*) FROM users) AS user_count,
           (SELECT COUNT(*) FROM assets) AS asset_count,
           (SELECT COUNT(*) FROM albums) AS album_count,
-          (SELECT COUNT(*) FROM lobster_keys WHERE revoked_at IS NULL) AS lobster_key_count,
           (SELECT COUNT(*) FROM invite_tokens WHERE expires_at > ?) AS pending_invites`,
       )
       .get(new Date().toISOString()) as {
       user_count: number;
       asset_count: number;
       album_count: number;
-      lobster_key_count: number;
       pending_invites: number;
     };
 
@@ -91,7 +89,6 @@ export function createAdminOpsRouter(
         users: counts.user_count,
         assets: counts.asset_count,
         albums: counts.album_count,
-        activeLobsterKeys: counts.lobster_key_count,
         pendingInvites: counts.pending_invites,
       },
       blobStats,

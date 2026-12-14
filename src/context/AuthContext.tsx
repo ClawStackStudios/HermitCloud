@@ -146,9 +146,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const cleanKey = rawHuKey.trim();
     const keyHash = await sha256Hex(cleanKey);
     const session = await restApi.exchangeToken(keyHash);
-    if (session.actorType !== 'human') {
-      throw new Error('Web UI requires a human hu- ClawKey (lb- LobsterKeys are API-only)');
-    }
     const derived = await deriveShellKey(cleanKey, session.user.uuid);
     setRestBearerToken(session.token);
     setHuKey(cleanKey);

@@ -15,7 +15,6 @@ interface AdminUserRow {
   bytesUsed: number;
   trashedCount: number;
   albumCount: number;
-  lobsterKeyCount: number;
 }
 
 interface UsersResponse {
@@ -294,11 +293,6 @@ export function SuperLobsterUsers() {
                   <tr key={user.uuid} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/30">
                     <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                       @{user.username}
-                      {user.lobsterKeyCount > 0 && (
-                        <span className="ml-2 rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
-                          {user.lobsterKeyCount} lb-
-                        </span>
-                      )}
                     </td>
                     <td className="px-4 py-3 font-mono text-[11px] text-slate-500">
                       {user.uuid.slice(0, 8)}…
@@ -354,7 +348,7 @@ export function SuperLobsterUsers() {
             </div>
             <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               This permanently removes <strong>{deleteTarget.assetCount}</strong> encrypted assets,{' '}
-              <strong>{deleteTarget.albumCount}</strong> albums, all share links, LobsterKeys, and unlinks{' '}
+              <strong>{deleteTarget.albumCount}</strong> albums, all share links, and unlinks{' '}
               <strong>{formatBytes(deleteTarget.bytesUsed)}</strong> of ciphertext blobs on disk. This cannot be undone.
             </p>
             <form onSubmit={handleCascadeDelete} className="mt-4 space-y-3">

@@ -70,7 +70,7 @@ export function createUploadsRouter(
   fieldCipher: FieldCipher | null,
 ): Router {
   const router = Router();
-  router.use(authMw.requireAuth, authMw.requireHuman);
+  router.use(authMw.requireAuth);
 
   const rawBinaryParser = express.raw({
     type: 'application/octet-stream',

@@ -19,7 +19,6 @@ interface StatusPayload {
     users: number;
     assets: number;
     albums: number;
-    activeLobsterKeys: number;
     pendingInvites: number;
   };
   blobStats: {
@@ -133,7 +132,7 @@ export function SuperLobsterStatus() {
             {status.counts.users}
           </div>
           <div className="mt-1 font-mono text-[11px] text-slate-500">
-            {status.counts.pendingInvites} pending invites · {status.counts.activeLobsterKeys} lb- keys
+            {status.counts.pendingInvites} pending invites
           </div>
         </div>
 

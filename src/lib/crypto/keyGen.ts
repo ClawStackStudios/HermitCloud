@@ -2,7 +2,6 @@
  * ClawStack Studios Key Hierarchy & Encoding Utilities
  *
  * - `hu-` + 64 base62 chars (67 total): Human ClawKey (identity + ShellCryption seed)
- * - `lb-` + 64 base62 chars (67 total): Scoped LobsterKey (Layer 2 metadata agent access)
  * - `api-` + 32 base62 chars (36 total): Ephemeral session bearer token
  */
 
@@ -11,7 +10,6 @@ import { sha256 } from './webCryptoFallback.js';
 const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
 export const CLAW_KEY_RE = /^hu-[0-9A-Za-z]{64}$/;
-export const LOBSTER_KEY_RE = /^lb-[0-9A-Za-z]{64}$/;
 export const API_TOKEN_RE = /^api-[0-9A-Za-z]{32}$/;
 export const SHARE_KEY_RE = /^[0-9A-Za-z]{44}$/;
 
@@ -45,10 +43,6 @@ export function generateBase62(length: number): string {
 
 export function generateClawKey(): string {
   return `hu-${generateBase62(64)}`;
-}
-
-export function generateLobsterKey(): string {
-  return `lb-${generateBase62(64)}`;
 }
 
 export function generateApiToken(): string {

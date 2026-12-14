@@ -14,7 +14,6 @@ import { createAuthMiddleware } from './middleware/auth.js';
 import { createAdminSessionGuard } from './middleware/requireAdmin.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAdminOpsRouter } from './routes/adminOps.js';
-import { createAgentKeysRouter } from './routes/agentKeys.js';
 import { createAlbumsRouter } from './routes/albums.js';
 import { createAssetsRouter } from './routes/assets.js';
 import { createAuthRouter } from './routes/auth.js';
@@ -122,7 +121,6 @@ export function createApp({
   app.use('/api/auth', authRateLimiter, createAuthRouter(config, dbCtx, authMw, fieldCipher));
   app.use('/api/admin', createAdminRouter(config, dbCtx, adminGuard, blobStore, adminAuthRateLimiter));
   app.use('/api/admin', createAdminOpsRouter(config, dbCtx, adminGuard, blobStore));
-  app.use('/api/agent-keys', createAgentKeysRouter(dbCtx, authMw));
   app.use('/api/timeline', createTimelineRouter(dbCtx, authMw, fieldCipher));
   app.use('/api/uploads', uploadRateLimiter, createUploadsRouter(config, dbCtx, blobStore, authMw, fieldCipher));
   app.use('/api/assets', createAssetsRouter(dbCtx, blobStore, authMw, fieldCipher));
