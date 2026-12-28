@@ -2,6 +2,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+const backendTlsEnabled = (process.env.TLS_ENABLED ?? '').trim().toLowerCase() === 'true';
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
@@ -9,7 +11,10 @@ export default defineConfig({
     strictPort: true,
     host: true,
     proxy: {
-      '/api': 'http://localhost:6868',
+      '/api': {
+        target: backendTlsEnabled ? 'https://localhost:6868' : 'http://localhost:6868',
+        secure: false,
+      },
     },
   },
 });

@@ -50,6 +50,7 @@ export function createApp({
     helmet({
       contentSecurityPolicy: false, // SPA blob: object URLs & local LAN flexibility
       crossOriginEmbedderPolicy: false,
+      hsts: false, // Prevent cached HSTS from locking out browsers if TLS_ENABLED is toggled off
     }),
   );
 
