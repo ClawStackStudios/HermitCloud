@@ -49,6 +49,8 @@ describe('Owner Profile Persistence & OWASP Boundaries', () => {
       corsOrigin: '',
       trustProxy: false,
       dbEncryptionKey: 'b'.repeat(64),
+      tlsEnabled: false,
+      tlsMinVersion: 'TLSv1.3',
     };
 
     dbCtx = openDatabases(tmpDir);
