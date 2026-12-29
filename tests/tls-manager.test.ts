@@ -93,6 +93,28 @@ describe('Native TLS 1.3 Certificate Manager', () => {
           req.end();
         });
         assert.equal(protocol, 'TLSv1.3');
+
+        await assert.rejects(
+          () =>
+            new Promise<void>((resolve, reject) => {
+              const req = https.request(
+                {
+                  host: '127.0.0.1',
+                  port,
+                  path: '/',
+                  method: 'GET',
+                  maxVersion: 'TLSv1.2',
+                  rejectUnauthorized: false,
+                },
+                (res) => {
+                  res.resume();
+                  res.on('end', () => resolve());
+                },
+              );
+              req.on('error', reject);
+              req.end();
+            }),
+        );
       } finally {
         await new Promise<void>((resolve) => srv.close(() => resolve()));
       }

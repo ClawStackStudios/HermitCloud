@@ -32,7 +32,7 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh && mkdir -p /app/data
 EXPOSE 6767
 
 HEALTHCHECK --interval=15s --timeout=10s --retries=5 --start-period=15s \
-  CMD sh -c 'if [ "${TLS_ENABLED:-true}" = "false" ]; then wget -qO- http://localhost:${PORT:-6767}/api/health; else wget --no-check-certificate -qO- https://localhost:${PORT:-6767}/api/health; fi' || exit 1
+  CMD sh -c 'case "$(printf "%s" "${TLS_ENABLED:-true}" | tr "[:upper:]" "[:lower:]")" in false|0|no) wget -qO- "http://localhost:${PORT:-6767}/api/health" ;; *) wget --no-check-certificate -qO- "https://localhost:${PORT:-6767}/api/health" ;; esac' || exit 1
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", "dist/server.cjs"]

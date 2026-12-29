@@ -130,8 +130,10 @@ async function startServer(): Promise<void> {
       return;
     } catch (err) {
       setTlsServerActive(false);
-      console.error('[TLS] Failed to start HTTPS listener:', err);
-      console.error('[TLS] Falling back to plain HTTP. Fix TLS_CERT_PATH/TLS_KEY_PATH or set TLS_ENABLED=false.');
+      console.error('[TLS] FATAL: Failed to initialize HTTPS listener:', err);
+      console.error('[TLS] Refusing silent downgrade to plain HTTP. Fix TLS_CERT_PATH/TLS_KEY_PATH or set TLS_ENABLED=false.');
+      dbCtx.close();
+      process.exit(1);
     }
   }
 
