@@ -5,7 +5,7 @@
  * styled in HermitCloud Ocean Cyan + Warm Amber Reef Modernist tokens.
  */
 
-import { Activity, ArchiveRestore, Lock, ScrollText, SlidersHorizontal, Users } from 'lucide-react';
+import { Activity, ArchiveRestore, Lock, ScrollText, Shield, SlidersHorizontal, Users } from 'lucide-react';
 import { useState } from 'react';
 import { ThemeToggle } from '../../context/ThemeContext.js';
 import { SuperLobsterAudit } from './SuperLobsterAudit.js';
@@ -15,12 +15,14 @@ import { SuperLobsterLogin } from './SuperLobsterLogin.js';
 import { SuperLobsterSettings } from './SuperLobsterSettings.js';
 import { SuperLobsterStatus } from './SuperLobsterStatus.js';
 import { SuperLobsterUsers } from './SuperLobsterUsers.js';
+import { TlsManagementTab } from './TlsManagementTab.js';
 
-type AdminTab = 'status' | 'users' | 'settings' | 'backups' | 'audit';
+type AdminTab = 'status' | 'users' | 'transport' | 'settings' | 'backups' | 'audit';
 
 const TABS: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
   { id: 'status', label: 'Status', icon: Activity },
   { id: 'users', label: 'Lobsters', icon: Users },
+  { id: 'transport', label: 'Transport', icon: Shield },
   { id: 'settings', label: 'Settings', icon: SlidersHorizontal },
   { id: 'backups', label: 'Backups', icon: ArchiveRestore },
   { id: 'audit', label: 'Audit', icon: ScrollText },
@@ -105,6 +107,7 @@ function SuperLobsterInner() {
       <main className="mx-auto max-w-6xl px-5 py-7">
         {activeTab === 'status' && <SuperLobsterStatus />}
         {activeTab === 'users' && <SuperLobsterUsers />}
+        {activeTab === 'transport' && <TlsManagementTab />}
         {activeTab === 'settings' && <SuperLobsterSettings />}
         {activeTab === 'backups' && <SuperLobsterBackups />}
         {activeTab === 'audit' && <SuperLobsterAudit />}

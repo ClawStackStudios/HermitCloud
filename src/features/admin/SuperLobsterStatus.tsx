@@ -29,6 +29,13 @@ interface StatusPayload {
   };
   backupsCount: number;
   lastBackupAt: string | null;
+  tls?: {
+    enabled: boolean;
+    active: boolean;
+    protocol: string;
+    mode: 'BYO_CERT' | 'SELF_SIGNED' | 'DISABLED';
+    fingerprint: string | null;
+  };
   guardrails: {
     zeroMl: boolean;
     streamProtocol: string;
@@ -183,6 +190,14 @@ export function SuperLobsterStatus() {
             Cryptographic &amp; Policy Guardrails
           </h3>
           <dl className="mt-4 divide-y divide-slate-100 text-xs dark:divide-slate-800">
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-slate-500 dark:text-slate-400">Transport Encryption</dt>
+              <dd className="font-mono text-cyan-700 dark:text-cyan-300">
+                {status.tls?.enabled
+                  ? `${status.tls.protocol} (${status.tls.mode === 'BYO_CERT' ? 'BYO' : 'Self-Signed'})`
+                  : 'OFF (HTTP / Tunnel)'}
+              </dd>
+            </div>
             <div className="flex items-center justify-between py-2.5">
               <dt className="text-slate-500 dark:text-slate-400">Stream Protocol</dt>
               <dd className="font-mono text-cyan-700 dark:text-cyan-300">{status.guardrails.streamProtocol}</dd>
