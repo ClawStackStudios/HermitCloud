@@ -173,14 +173,16 @@ export function TlsManagementTab() {
             </dl>
 
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <a
-                href="/api/admin/tls/cert"
-                download="hermitcloud-cert.pem"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-semibold text-cyan-700 transition hover:bg-cyan-500/20 dark:text-cyan-300"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Download cert.pem
-              </a>
+              {status.fingerprint && (
+                <a
+                  href="/api/admin/tls/cert"
+                  download="hermitcloud-cert.pem"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3.5 py-2 text-xs font-semibold text-cyan-700 transition hover:bg-cyan-500/20 dark:text-cyan-300"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download cert.pem
+                </a>
+              )}
 
               {status.mode === 'SELF_SIGNED' && !confirmRotate && (
                 <button

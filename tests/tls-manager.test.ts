@@ -205,4 +205,58 @@ describe('Native TLS 1.3 Certificate Manager', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('rejects /api/admin/tls/generate when TLS is disabled or BYO certs are active', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hc-admin-tls-guards-'));
+    const adminToken = crypto.randomBytes(24).toString('hex');
+    const byoMaterials = await ensureTlsMaterials({ dataDir: path.join(tmpDir, 'byo-src') });
+
+    const runScenario = async (env: Record<string, string>) => {
+      const subDir = fs.mkdtempSync(path.join(tmpDir, 'run-'));
+      const config = loadRuntimeConfig({ NODE_ENV: 'test', DATA_DIR: subDir, ADMIN_TOKEN: adminToken, ...env });
+      const dbCtx = openDatabases(subDir);
+      const blobStore = new ShardedBlobStore(subDir);
+      const app = createApp({ config, dbCtx, blobStore, fieldCipher: null });
+      const srv = app.listen(0, '127.0.0.1');
+      await new Promise<void>((resolve) => srv.once('listening', resolve));
+      const baseUrl = `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
+      try {
+        const loginRes = await fetch(`${baseUrl}/api/admin/auth`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: adminToken }),
+        });
+        const cookie = (loginRes.headers.get('set-cookie') ?? '').split(';')[0];
+        const headers = { Cookie: cookie, 'Content-Type': 'application/json' };
+        const genRes = await fetch(`${baseUrl}/api/admin/tls/generate`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({}),
+        });
+        const certRes = await fetch(`${baseUrl}/api/admin/tls/cert`, { headers });
+        return { genStatus: genRes.status, genBody: await genRes.json(), certStatus: certRes.status };
+      } finally {
+        await new Promise<void>((resolve) => srv.close(() => resolve()));
+        dbCtx.close();
+      }
+    };
+
+    try {
+      const disabled = await runScenario({ TLS_ENABLED: 'false' });
+      assert.equal(disabled.genStatus, 400);
+      assert.equal(disabled.genBody.error, 'TLS_DISABLED');
+      assert.equal(disabled.certStatus, 404);
+
+      const byo = await runScenario({
+        TLS_ENABLED: 'true',
+        TLS_CERT_PATH: byoMaterials.certPath,
+        TLS_KEY_PATH: byoMaterials.keyPath,
+      });
+      assert.equal(byo.genStatus, 400);
+      assert.equal(byo.genBody.error, 'BYO_CERT_ACTIVE');
+      assert.equal(byo.certStatus, 200);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
