@@ -3,6 +3,8 @@
  */
 
 import 'dotenv/config';
+import type http from 'node:http';
+import https from 'node:https';
 import { createApp } from './app.js';
 import { collectBootEnvDiagnostics } from './config/envValidator.js';
 import { loadRuntimeConfig } from './config/storageConfig.js';
@@ -10,6 +12,12 @@ import { openDatabases } from './database/connection.js';
 import { ShardedBlobStore } from './storage/blobStore.js';
 import { readSystemSettingInt, startBackupScheduler } from './utils/backupManager.js';
 import { createFieldCipher } from './utils/fieldEncryption.js';
+import {
+  type TlsMaterials,
+  ensureTlsMaterials,
+  registerTlsReloadListener,
+  setTlsServerActive,
+} from './utils/tlsManager.js';
 import { sweepExpiredTrash } from './utils/trashSweep.js';
 
 const config = loadRuntimeConfig(process.env);
@@ -64,12 +72,23 @@ runHourlyMaintenance();
 const stagingSweepTimer = setInterval(runHourlyMaintenance, 60 * 60 * 1000);
 stagingSweepTimer.unref();
 
-const server = app.listen(config.port, '0.0.0.0', () => {
+function logBootBanner(protocol: 'http' | 'https', tls?: TlsMaterials): void {
   console.log(
-    `[HermitCloud] Sovereign Photos active on http://0.0.0.0:${config.port} ` +
+    `[HermitCloud] Sovereign Photos active on ${protocol}://0.0.0.0:${config.port} ` +
       `(DATA_DIR=${config.dataDir}, MetadataGuard=${fieldCipher ? 'ON' : 'OFF'}, ` +
+      `TLS=${protocol === 'https' ? `${config.tlsMinVersion} (${tls?.mode ?? 'ON'})` : 'OFF'}, ` +
       `DisableSignups=${diagnostics.disableSignups}, SuperLobster=${diagnostics.adminPanelEnabled ? 'ARMED' : 'SEALED'})`,
   );
+  if (tls) {
+    console.log(
+      `[TLS] ${tls.generated ? 'Generated' : 'Loaded'} ${tls.mode} cert at ${tls.certPath} ` +
+        `(SHA-256: ${tls.fingerprint})`,
+    );
+    if (tls.mode === 'SELF_SIGNED') {
+      console.log(`[TLS] SANs: ${tls.subjectAltNames.join(', ')}`);
+      console.log('[TLS] First visit: accept the self-signed certificate once — it persists across restarts.');
+    }
+  }
   for (const warn of diagnostics.warnings) {
     console.warn(warn);
   }
@@ -79,11 +98,50 @@ const server = app.listen(config.port, '0.0.0.0', () => {
     action: 'SYSTEM_START',
     detail: {
       port: config.port,
+      protocol,
+      tlsMinVersion: protocol === 'https' ? config.tlsMinVersion : null,
       disableSignups: diagnostics.disableSignups,
       superLobsterArmed: diagnostics.adminPanelEnabled,
     },
   });
-});
+}
+
+let server: http.Server | https.Server;
+
+async function startServer(): Promise<void> {
+  if (config.tlsEnabled) {
+    try {
+      const tls = await ensureTlsMaterials({
+        dataDir: config.dataDir,
+        certPath: config.tlsCertPath,
+        keyPath: config.tlsKeyPath,
+      });
+      const httpsServer = https.createServer(
+        { key: tls.key, cert: tls.cert, minVersion: config.tlsMinVersion },
+        app,
+      );
+      setTlsServerActive(true);
+      registerTlsReloadListener(({ key, cert, fingerprint }) => {
+        httpsServer.setSecureContext({ key, cert });
+        httpsServer.closeIdleConnections?.();
+        console.log(`[TLS] Hot-reloaded HTTPS certificate context (SHA-256: ${fingerprint})`);
+      });
+      server = httpsServer.listen(config.port, '0.0.0.0', () => logBootBanner('https', tls));
+      return;
+    } catch (err) {
+      setTlsServerActive(false);
+      console.error('[TLS] FATAL: Failed to initialize HTTPS listener:', err);
+      console.error('[TLS] Refusing silent downgrade to plain HTTP. Fix TLS_CERT_PATH/TLS_KEY_PATH or set TLS_ENABLED=false.');
+      dbCtx.close();
+      process.exit(1);
+    }
+  }
+
+  setTlsServerActive(false);
+  server = app.listen(config.port, '0.0.0.0', () => logBootBanner('http'));
+}
+
+void startServer();
 
 function shutdown(signal: string): void {
   console.log(`[HermitCloud] Received ${signal}, closing server & SQLite connections...`);
@@ -96,6 +154,10 @@ function shutdown(signal: string): void {
     action: 'SYSTEM_SHUTDOWN',
     detail: { signal },
   });
+  if (!server) {
+    dbCtx.close();
+    process.exit(0);
+  }
   server.close(() => {
     dbCtx.close();
     process.exit(0);

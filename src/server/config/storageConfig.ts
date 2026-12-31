@@ -6,7 +6,13 @@
  */
 
 import path from 'node:path';
-import { isDisableSignupsEnforced, isValidAdminToken } from './envValidator.js';
+import {
+  type TlsMinVersion,
+  isDisableSignupsEnforced,
+  isValidAdminToken,
+  resolveTlsEnabled,
+  resolveTlsMinVersion,
+} from './envValidator.js';
 
 export interface RuntimeConfig {
   nodeEnv: string;
@@ -22,6 +28,10 @@ export interface RuntimeConfig {
   trustProxy: boolean;
   corsOrigin: string;
   dbEncryptionKey?: string;
+  tlsEnabled: boolean;
+  tlsMinVersion: TlsMinVersion;
+  tlsCertPath?: string;
+  tlsKeyPath?: string;
 }
 
 const MIB = 1024 * 1024;
@@ -63,6 +73,10 @@ export function loadRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
 
   const rawAdminToken = (env.ADMIN_TOKEN ?? '').trim();
   const adminTokenValid = isValidAdminToken(rawAdminToken);
+  const tlsEnabled = resolveTlsEnabled(env, nodeEnv);
+  const tlsMinVersion = resolveTlsMinVersion(env);
+  const tlsCertPath = (env.TLS_CERT_PATH ?? '').trim() || undefined;
+  const tlsKeyPath = (env.TLS_KEY_PATH ?? '').trim() || undefined;
 
   return {
     nodeEnv,
@@ -79,5 +93,9 @@ export function loadRuntimeConfig(env: NodeJS.ProcessEnv = process.env): Runtime
     trustProxy: (env.TRUST_PROXY ?? '').trim().toLowerCase() === 'true',
     corsOrigin: (env.CORS_ORIGIN ?? '').trim(),
     dbEncryptionKey: rawDbKey || undefined,
+    tlsEnabled,
+    tlsMinVersion,
+    tlsCertPath,
+    tlsKeyPath,
   };
 }

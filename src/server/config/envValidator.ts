@@ -32,9 +32,27 @@ export function isValidAdminToken(token: string | undefined): token is string {
   return true;
 }
 
+export type TlsMinVersion = 'TLSv1.3' | 'TLSv1.2';
+
+export function resolveTlsEnabled(env: NodeJS.ProcessEnv = process.env, nodeEnv?: string): boolean {
+  const raw = (env.TLS_ENABLED ?? '').trim().toLowerCase();
+  if (raw === 'true' || raw === '1' || raw === 'yes') return true;
+  if (raw === 'false' || raw === '0' || raw === 'no') return false;
+  const resolvedEnv = (nodeEnv ?? env.NODE_ENV ?? 'development').trim() || 'development';
+  return resolvedEnv === 'production';
+}
+
+export function resolveTlsMinVersion(env: NodeJS.ProcessEnv = process.env): TlsMinVersion {
+  const raw = (env.TLS_MIN_VERSION ?? '').trim();
+  if (raw === 'TLSv1.2') return 'TLSv1.2';
+  return 'TLSv1.3';
+}
+
 export interface BootEnvDiagnostics {
   disableSignups: boolean;
   adminPanelEnabled: boolean;
+  tlsEnabled: boolean;
+  tlsMinVersion: TlsMinVersion;
   warnings: string[];
 }
 
@@ -43,6 +61,10 @@ export function collectBootEnvDiagnostics(env: NodeJS.ProcessEnv = process.env):
   const disableSignups = isDisableSignupsEnforced(env);
   const rawAdminToken = (env.ADMIN_TOKEN ?? '').trim();
   const adminPanelEnabled = isValidAdminToken(rawAdminToken);
+  const tlsEnabled = resolveTlsEnabled(env);
+  const tlsMinVersion = resolveTlsMinVersion(env);
+  const rawCert = (env.TLS_CERT_PATH ?? '').trim();
+  const rawKey = (env.TLS_KEY_PATH ?? '').trim();
 
   if (!rawAdminToken) {
     warnings.push(
@@ -54,9 +76,21 @@ export function collectBootEnvDiagnostics(env: NodeJS.ProcessEnv = process.env):
     );
   }
 
+  if (tlsEnabled && Boolean(rawCert) !== Boolean(rawKey)) {
+    warnings.push('[TLS] TLS_CERT_PATH and TLS_KEY_PATH must both be set together.');
+  }
+
+  if (!tlsEnabled) {
+    warnings.push(
+      '[TLS] TLS_ENABLED is false — serving plain HTTP (expected for dev/test or behind Cloudflare Tunnel / reverse proxy).',
+    );
+  }
+
   return {
     disableSignups,
     adminPanelEnabled,
+    tlsEnabled,
+    tlsMinVersion,
     warnings,
   };
 }
