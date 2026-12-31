@@ -178,6 +178,11 @@ export function createAdminRouter(
         return;
       }
 
+      if (user.quota_bytes === quotaBytes) {
+        sendOk(res, { uuid, username: user.username, quotaBytes });
+        return;
+      }
+
       dbCtx.db.prepare('UPDATE users SET quota_bytes = ? WHERE uuid = ?').run(quotaBytes, uuid);
       dbCtx.logAudit({
         ownerUuid: uuid,
