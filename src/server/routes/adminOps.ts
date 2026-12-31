@@ -18,6 +18,7 @@ import {
   runDatabaseBackup,
 } from '../utils/backupManager.js';
 import { handleRouteError, sendErr, sendOk } from '../utils/httpEnvelope.js';
+import { getTlsRuntimeStatus } from '../utils/tlsManager.js';
 
 const PatchSettingsSchema = z.object({
   allow_signups: z.boolean().optional(),
@@ -94,6 +95,7 @@ export function createAdminOpsRouter(
       blobStats,
       backupsCount: backups.length,
       lastBackupAt: backups[0]?.timestamp ?? null,
+      tls: getTlsRuntimeStatus(config),
       guardrails: {
         zeroMl: true,
         streamProtocol: 'HC-STREAM-v1',
