@@ -15,6 +15,7 @@ import type { ShardedBlobStore } from '../storage/blobStore.js';
 import type { FieldCipher } from '../utils/fieldEncryption.js';
 import { handleRouteError, sendErr, sendOk } from '../utils/httpEnvelope.js';
 import { prepareWrite } from '../utils/metadataGuard.js';
+import { emitQuotaWarningIfCrossed } from '../utils/notificationService.js';
 import { serializeAssetRow } from './timeline.js';
 
 const DedupCheckSchema = z.object({
@@ -273,6 +274,18 @@ export function createUploadsRouter(
         targetId: session.assetId,
         ipAddress: req.ip,
         detail: { mediaKind: body.mediaKind, sizeBytes: body.sizeBytes },
+      });
+
+      const usageAfter = dbCtx.db
+        .prepare('SELECT COALESCE(SUM(size_bytes), 0) AS usedBytes FROM assets WHERE owner_uuid = ?')
+        .get(auth.ownerUuid) as { usedBytes: number };
+      const ownerRow = dbCtx.db
+        .prepare('SELECT quota_bytes FROM users WHERE uuid = ?')
+        .get(auth.ownerUuid) as { quota_bytes: number } | undefined;
+      emitQuotaWarningIfCrossed(dbCtx, fieldCipher, {
+        ownerUuid: auth.ownerUuid,
+        usedBytes: Number(usageAfter.usedBytes),
+        quotaBytes: Number(ownerRow?.quota_bytes ?? config.libraryQuotaBytes),
       });
 
       sendOk(res, { duplicate: false, asset: serializeAssetRow(rawRow) }, 201);

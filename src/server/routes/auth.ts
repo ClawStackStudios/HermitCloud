@@ -16,6 +16,7 @@ import { readSystemSettingInt } from '../utils/backupManager.js';
 import type { FieldCipher } from '../utils/fieldEncryption.js';
 import { handleRouteError, sendErr, sendOk } from '../utils/httpEnvelope.js';
 import { prepareRead, prepareWrite } from '../utils/metadataGuard.js';
+import { emitNewSessionLogin } from '../utils/notificationService.js';
 import { evaluateSignupGate } from './public.js';
 
 const AVATAR_DATA_URL_RE = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -231,6 +232,7 @@ export function createAuthRouter(
           action: 'AUTH_SESSION_ISSUED',
           ipAddress: req.ip,
         });
+        emitNewSessionLogin(dbCtx, fieldCipher, { ownerUuid: matchedHuman.uuid, now });
 
         sendOk(res, {
           token: rawToken,

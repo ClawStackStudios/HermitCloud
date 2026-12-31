@@ -18,6 +18,7 @@ import { createAdminTlsRouter } from './routes/adminTls.js';
 import { createAlbumsRouter } from './routes/albums.js';
 import { createAssetsRouter } from './routes/assets.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createNotificationsRouter } from './routes/notifications.js';
 import { createPublicRouter } from './routes/public.js';
 import { createSharesRouters } from './routes/shares.js';
 import { createTimelineRouter } from './routes/timeline.js';
@@ -121,9 +122,10 @@ export function createApp({
 
   app.use('/api/public', createPublicRouter(config, dbCtx));
   app.use('/api/auth', authRateLimiter, createAuthRouter(config, dbCtx, authMw, fieldCipher));
-  app.use('/api/admin', createAdminRouter(config, dbCtx, adminGuard, blobStore, adminAuthRateLimiter));
+  app.use('/api/admin', createAdminRouter(config, dbCtx, adminGuard, blobStore, adminAuthRateLimiter, fieldCipher));
   app.use('/api/admin', createAdminOpsRouter(config, dbCtx, adminGuard, blobStore));
   app.use('/api/admin/tls', createAdminTlsRouter(config, dbCtx, adminGuard));
+  app.use('/api/notifications', createNotificationsRouter(dbCtx, authMw, fieldCipher));
   app.use('/api/timeline', createTimelineRouter(dbCtx, authMw, fieldCipher));
   app.use('/api/uploads', uploadRateLimiter, createUploadsRouter(config, dbCtx, blobStore, authMw, fieldCipher));
   app.use('/api/assets', createAssetsRouter(dbCtx, blobStore, authMw, fieldCipher));

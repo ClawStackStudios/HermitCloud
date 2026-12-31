@@ -57,7 +57,7 @@ const runHourlyMaintenance = () => {
     console.error('[Maintenance] Staging sweep failed:', err);
   }
   try {
-    const result = sweepExpiredTrash(dbCtx, blobStore);
+    const result = sweepExpiredTrash(dbCtx, blobStore, Date.now(), fieldCipher);
     if (result.purgedCount > 0) {
       console.log(
         `[Maintenance] Trash retention sweep purged ${result.purgedCount} expired asset(s) across ${result.ownersAffected} vault(s).`,

@@ -14,7 +14,9 @@ import type { DatabaseContext } from '../database/connection.js';
 import { sha256NodeHex } from '../middleware/auth.js';
 import type { AdminSessionGuard } from '../middleware/requireAdmin.js';
 import type { ShardedBlobStore } from '../storage/blobStore.js';
+import type { FieldCipher } from '../utils/fieldEncryption.js';
 import { handleRouteError, sendErr, sendOk } from '../utils/httpEnvelope.js';
+import { emitQuotaUpdated } from '../utils/notificationService.js';
 
 const AdminLoginSchema = z.object({
   token: z.string().min(1).max(512),
@@ -29,12 +31,17 @@ const CreateInviteSchema = z.object({
   ttlHours: z.number().int().min(1).max(24 * 30).default(72),
 });
 
+const UpdateQuotaSchema = z.object({
+  quotaBytes: z.number().int().min(1024 * 1024).max(100 * 1024 ** 4),
+});
+
 export function createAdminRouter(
   config: RuntimeConfig,
   dbCtx: DatabaseContext,
   guard: AdminSessionGuard,
   blobStore: ShardedBlobStore,
   adminAuthRateLimiter: RequestHandler,
+  fieldCipher: FieldCipher | null = null,
 ): Router {
   const router = Router();
 
@@ -156,6 +163,41 @@ export function createAdminRouter(
         totalBytesUsed,
       },
     });
+  });
+
+  router.patch('/users/:uuid/quota', guard.requireAdmin, (req, res) => {
+    try {
+      const uuid = String(req.params.uuid);
+      const { quotaBytes } = UpdateQuotaSchema.parse(req.body ?? {});
+      const user = dbCtx.db
+        .prepare('SELECT uuid, username, quota_bytes FROM users WHERE uuid = ?')
+        .get(uuid) as { uuid: string; username: string; quota_bytes: number } | undefined;
+
+      if (!user) {
+        sendErr(res, 404, 'NOT_FOUND', 'User identity not found');
+        return;
+      }
+
+      dbCtx.db.prepare('UPDATE users SET quota_bytes = ? WHERE uuid = ?').run(quotaBytes, uuid);
+      dbCtx.logAudit({
+        ownerUuid: uuid,
+        actorType: 'system',
+        actorLabel: 'superlobster',
+        action: 'ADMIN_USER_QUOTA_UPDATED',
+        targetId: uuid,
+        ipAddress: req.ip,
+        detail: { previousQuotaBytes: user.quota_bytes, newQuotaBytes: quotaBytes },
+      });
+      emitQuotaUpdated(dbCtx, fieldCipher, {
+        ownerUuid: uuid,
+        previousQuotaBytes: user.quota_bytes,
+        newQuotaBytes: quotaBytes,
+      });
+
+      sendOk(res, { uuid, username: user.username, quotaBytes });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
   });
 
   router.delete('/users/:uuid', guard.requireAdmin, (req, res) => {
