@@ -11,6 +11,8 @@
 
 import type { DatabaseContext } from '../database/connection.js';
 import type { ShardedBlobStore } from '../storage/blobStore.js';
+import type { FieldCipher } from './fieldEncryption.js';
+import { emitTrashAutoPurged } from './notificationService.js';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 export const CLOUD_TRASH_RETENTION_DAYS = 60;
@@ -32,6 +34,7 @@ export function sweepExpiredTrash(
   dbCtx: DatabaseContext,
   blobStore: ShardedBlobStore,
   nowMs: number = Date.now(),
+  fieldCipher: FieldCipher | null = null,
 ): TrashSweepResult {
   const candidates = dbCtx.db
     .prepare(
@@ -91,6 +94,11 @@ export function sweepExpiredTrash(
         actorLabel: 'system:trash-sweep',
         action: 'TRASH_RETENTION_PURGE',
         detail: { purgedCount: deletedRows.length, retentionDays },
+      });
+      emitTrashAutoPurged(dbCtx, fieldCipher, {
+        ownerUuid,
+        purgedCount: deletedRows.length,
+        retentionDays,
       });
     }
   }

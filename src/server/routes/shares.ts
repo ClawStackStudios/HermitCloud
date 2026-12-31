@@ -19,6 +19,7 @@ import type { ShardedBlobStore } from '../storage/blobStore.js';
 import type { FieldCipher } from '../utils/fieldEncryption.js';
 import { handleRouteError, sendErr, sendOk } from '../utils/httpEnvelope.js';
 import { prepareRead, prepareReadAll, prepareWrite } from '../utils/metadataGuard.js';
+import { emitShareViewMilestone } from '../utils/notificationService.js';
 import { streamCiphertextBlob } from './assets.js';
 
 const ShareItemInputSchema = z.object({
@@ -214,7 +215,18 @@ export function createSharesRouters(
       return;
     }
 
-    dbCtx.db.prepare('UPDATE share_links SET view_count = view_count + 1 WHERE id = ?').run(String(share.id));
+    const shareId = String(share.id);
+    const updatedView = dbCtx.db
+      .prepare('UPDATE share_links SET view_count = view_count + 1 WHERE id = ? RETURNING view_count')
+      .get(shareId) as { view_count: number } | undefined;
+    if (updatedView) {
+      emitShareViewMilestone(dbCtx, fieldCipher, {
+        ownerUuid: String(share.owner_uuid),
+        shareId,
+        titlePublic: String(share.title_public ?? 'Shared Memories'),
+        viewCount: Number(updatedView.view_count),
+      });
+    }
 
     const items = dbCtx.db
       .prepare(`

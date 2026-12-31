@@ -16,6 +16,7 @@ export const METADATA_COLUMNS: Record<string, readonly string[]> = {
   assets: ['file_name', 'mime_type', 'camera_label', 'tags'] as const,
   albums: ['title', 'description'] as const,
   share_links: ['title_public'] as const,
+  notifications: ['title', 'message', 'metadata_json'] as const,
 };
 
 export const FIREWALL_FORBIDDEN_COLUMNS = new Set([
